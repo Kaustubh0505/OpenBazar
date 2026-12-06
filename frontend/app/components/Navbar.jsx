@@ -1,237 +1,143 @@
 "use client";
 
-import { ShoppingCart, User, Search, Menu, Store } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 
-export function Navbar({
-  categories = [],
-  onCategorySelect,
-  onSearch,
-  onCartClick,
-}) {
+function ProductSearch({ initialQuery, category }) {
   const router = useRouter();
-  const { getTotalItems } = useCart();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [query, setQuery] = useState(initialQuery);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    onSearch(searchQuery);
-  };
+  function submit(event) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("search", query.trim());
+    if (category) params.set("category", category);
+    router.push(params.size ? "/products?" + params : "/products");
+  }
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#f7f5f2] border-b border-gray-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+    <form role="search" onSubmit={submit} className="order-last col-span-2 flex min-w-0 rounded-sm border border-[#d8d2c6] bg-white md:order-none md:col-span-1">
+      <input
+        aria-label="Search products"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search products"
+        className="min-h-11 min-w-0 flex-1 px-3 placeholder:text-stone-500"
+      />
+      <button aria-label="Search" type="submit" className="flex w-11 shrink-0 items-center justify-center border-l border-[#d8d2c6] text-market-muted hover:bg-[#eee9e1]">
+        <Search size={18} aria-hidden="true" />
+      </button>
+    </form>
+  );
+}
 
-          {/* Logo */}
-          <div
-            className="flex items-center gap-3 cursor-pointer"
-            onClick={() => {
-              onCategorySelect(null);
-              router.push("/homePage");
-            }}
+export function Navbar({ query = "", category = null }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { getTotalItems, resetCart } = useCart();
+  const [open, setOpen] = useState(false);
+  const [sessionRole, setSessionRole] = useState(null);
+  const trigger = useRef(null);
+  const menu = useRef(null);
+  const menuId = useId();
+  const count = getTotalItems();
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKey(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+    }
+
+    function handlePointer(event) {
+      if (!menu.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKey);
+    document.addEventListener("pointerdown", handlePointer);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("pointerdown", handlePointer);
+    };
+  }, [open]);
+
+  function toggleMenu() {
+    if (!open) {
+      const token = localStorage.getItem("token");
+      setSessionRole(token ? localStorage.getItem("role") || "buyer" : null);
+    }
+    setOpen(!open);
+  }
+
+  function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    resetCart();
+    setOpen(false);
+    setSessionRole(null);
+    router.push("/auth/login");
+  }
+
+  const itemClass = "block w-full px-4 py-3 text-left text-sm hover:bg-[#f7f5f2]";
+
+  return (
+    <header className="storefront sticky top-0 z-40 border-b border-[#e6e1d8] bg-white text-market-ink">
+      <nav aria-label="Main navigation" className="relative mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 px-4 pb-3 pt-2 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-8 md:py-4 lg:px-8">
+        <Link href="/homePage" className="market-wordmark flex min-h-11 w-fit items-center">
+          OpenBazar
+        </Link>
+
+        <ProductSearch key={pathname + "|" + query + "|" + category} initialQuery={query} category={category} />
+
+        <div className="flex items-center gap-1 sm:gap-2">
+          <button
+            ref={trigger}
+            type="button"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={toggleMenu}
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 text-sm hover:bg-[#eee9e1]"
           >
-            <Store className="h-7 w-7 text-black" />
-            <span className="text-xl font-semibold text-black hidden sm:block">
-              OpenBazar
-            </span>
-          </div>
-
-          {/* Search (Desktop) */}
-          <div className="hidden md:flex flex-1 max-w-2xl mx-8">
-            <form onSubmit={handleSearch} className="w-full flex">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent text-black placeholder-gray-400 pl-2 pr-10 py-2 border-b border-gray-400 focus:outline-none focus:border-black"
-                />
-                <Search className="absolute right-1 top-2.5 h-4 w-4 text-gray-600" />
-              </div>
-
-              <select
-                onChange={(e) => onCategorySelect(e.target.value || null)}
-                className="ml-6 bg-transparent border-b border-gray-400 text-sm text-black cursor-pointer focus:outline-none"
-              >
-                <option value="">All Categories</option>
-                {categories.map((category) => (
-                  <option key={category._id} value={category._id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="submit"
-                className="ml-6 text-sm font-medium text-black hover:text-gray-700 cursor-pointer"
-              >
-                Search
-              </button>
-            </form>
-          </div>
-
-          {/* Right Actions */}
-          <div className="flex items-center gap-6">
-
-            {/* ================= ACCOUNT DROPDOWN (FIXED) ================= */}
-            <div className="hidden md:block relative group">
-              <button className="flex items-center gap-2 text-black cursor-pointer">
-                <User className="h-5 w-5" />
-                <span className="text-sm font-medium">Account</span>
-              </button>
-
-              {/* Hover Buffer */}
-              <div className="absolute inset-x-0 top-full h-4" />
-
-              {/* Dropdown */}
-              <div
-                className="
-                  absolute right-0 top-full mt-3 w-52
-                  bg-white border border-gray-200 shadow-lg rounded-sm
-                  opacity-0 invisible pointer-events-none
-                  group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto
-                  transition
-                "
-              >
-                {!mounted || !localStorage.getItem("token") ? (
-                  <>
-                    <button
-                      onClick={() => router.push("/auth/login")}
-                      className="block px-4 py-2 text-sm hover:bg-gray-100 w-full text-left cursor-pointer"
-                    >
-                      Login
-                    </button>
-                    <button
-                      onClick={() => router.push("/auth/signup")}
-                      className="block px-4 py-2 text-sm hover:bg-gray-100 w-full text-left cursor-pointer"
-                    >
-                      Sign Up
-                    </button>
-                    <button
-                      onClick={() => router.push("/auth/signup")}
-                      className="block px-4 py-2 text-sm font-semibold hover:bg-gray-100 w-full text-left border-t cursor-pointer"
-                    >
-                      Sell on OpenBazar
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="px-4 py-2 text-xs text-gray-500 border-b">
-                      Hello, User
-                    </div>
-
-                    <button
-                      onClick={() => router.push("/account/profile")}
-                      className="block px-4 py-2 text-sm text-black hover:bg-gray-100 w-full text-left cursor-pointer"
-                    >
-                      My Profile
-                    </button>
-
-                    {localStorage.getItem("role") === "seller" && (
-                      <button
-                        onClick={() => router.push("/seller/dashboard")}
-                        className="block px-4 py-2 text-sm hover:bg-gray-100 w-full text-left cursor-pointer"
-                      >
-                        Seller Dashboard
-                      </button>
-                    )}
-
-                    {localStorage.getItem("role") === "admin" && (
-                      <button
-                        onClick={() => router.push("/admin/dashboard")}
-                        className="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100 w-full text-left cursor-pointer"
-                      >
-                        Admin Panel
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => {
-                        localStorage.removeItem("token");
-                        localStorage.removeItem("role");
-                        router.push("/auth/login");
-                      }}
-                      className="block px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 w-full text-left border-t cursor-pointer"
-                    >
-                      Logout
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Cart */}
-            <button
-              onClick={() => {
-                onCartClick?.();
-                router.push("/cart");
-              }}
-              className="relative cursor-pointer"
-            >
-              <ShoppingCart className="h-6 w-6 text-black" />
-              {getTotalItems() > 0 && (
-                <span className="absolute -top-2 -right-2 bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-semibold">
-                  {getTotalItems()}
-                </span>
+            {open ? <X size={20} aria-hidden="true" className="md:hidden" /> : <Menu size={20} aria-hidden="true" className="md:hidden" />}
+            <User size={20} aria-hidden="true" className="hidden md:block" />
+            <span className="hidden md:inline">Account</span>
+            <span className="sr-only md:hidden">Menu</span>
+          </button>
+          {open && (
+            <div ref={menu} id={menuId} className="absolute right-4 top-13 z-10 w-56 border border-[#e6e1d8] bg-white shadow-md sm:right-6 md:right-16 md:top-full lg:right-18">
+              <Link href="/products" onClick={() => setOpen(false)} className={itemClass}>Shop products</Link>
+              <Link href="/thrift-store" onClick={() => setOpen(false)} className={itemClass}>Thrift Store</Link>
+              {sessionRole ? (
+                <>
+                  <Link href="/account/profile" onClick={() => setOpen(false)} className={itemClass}>My profile</Link>
+                  {sessionRole === "seller" && <Link href="/seller/dashboard" className={itemClass}>Seller dashboard</Link>}
+                  {sessionRole === "admin" && <Link href="/admin/dashboard" className={itemClass}>Admin dashboard</Link>}
+                  <button type="button" onClick={logout} className={itemClass + " border-t border-[#e6e1d8]"}>Log out</button>
+                </>
+              ) : (
+                <>
+                  <Link href="/auth/login" className={itemClass}>Log in</Link>
+                  <Link href="/auth/signup" className={itemClass}>Sign up</Link>
+                  <Link href="/auth/signup" className={itemClass}>Sell on OpenBazar</Link>
+                </>
               )}
-            </button>
-
-            {/* Mobile Menu */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden cursor-pointer"
-            >
-              <Menu className="h-6 w-6 text-black" />
-            </button>
-          </div>
+            </div>
+          )}
+          <Link href="/cart" aria-label={"Cart, " + count + (count === 1 ? " item" : " items")} className="relative flex min-h-11 min-w-11 items-center justify-center hover:bg-[#eee9e1]">
+            <ShoppingCart size={22} aria-hidden="true" />
+            {count > 0 && <span aria-hidden="true" className="absolute right-0 top-0 min-w-5 rounded-full bg-[#6f6451] px-1 text-center text-xs leading-5 text-white">{count}</span>}
+          </Link>
         </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden pb-4 border-t border-gray-200">
-            <form onSubmit={handleSearch} className="mb-3 mt-3">
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none"
-              />
-            </form>
-
-            <button
-              onClick={() => router.push("/account/profile")}
-              className="flex items-center gap-2 w-full px-4 py-2 hover:bg-gray-100 rounded-md cursor-pointer"
-            >
-              <User className="h-5 w-5" />
-              <span>My Account</span>
-            </button>
-
-            {mounted && localStorage.getItem("token") && (
-              <button
-                onClick={() => {
-                  localStorage.removeItem("token");
-                  localStorage.removeItem("role");
-                  router.push("/auth/login");
-                }}
-                className="w-full px-4 py-2 text-left text-red-500 hover:bg-gray-100 rounded-md cursor-pointer"
-              >
-                Logout
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

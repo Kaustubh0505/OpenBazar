@@ -1,132 +1,48 @@
-"use client";
+import Link from "next/link";
+import { Star } from "lucide-react";
+import { AddToCartButton } from "./AddToCartButton";
+import { ProductImage } from "./ProductImage";
 
-import { Star, ShoppingCart } from "lucide-react";
-import { useCart } from "../context/CartContext";
-import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+export function ProductCard({ product, thrift = false }) {
+  const { _id, image_url, name, price, rating, stock } = product;
+  const href = "/product/" + _id;
+  const photo = <ProductImage key={image_url} src={image_url} alt={thrift ? name : ""} />;
 
-export function ProductCard({ product }) {
-  const router = useRouter();
-  const { addToCart } = useCart();
-
-  const [isAdding, setIsAdding] = useState(false);
-  const addingRef = useRef(false); // 🔒 prevents double add
-
-  /* ================= ADD TO CART ================= */
-  const handleAddToCart = async (e) => {
-    e.preventDefault();     // ✅ prevents form/default behavior
-    e.stopPropagation();    // ✅ prevents card click navigation
-
-    if (addingRef.current) return; // 🔒 hard block
-    addingRef.current = true;
-
-    try {
-      setIsAdding(true);
-      await addToCart(product); // ✅ cart context call
-
-      setTimeout(() => {
-        setIsAdding(false);
-        addingRef.current = false;
-      }, 1500);
-    } catch {
-      setIsAdding(false);
-      addingRef.current = false;
-    }
-  };
-
-  /* ================= CARD NAVIGATION ================= */
-  const handleCardClick = () => {
-    router.push(`/product/${product._id}`);
-  };
+  const title = <h2 className="line-clamp-2 min-h-10 break-words text-sm font-semibold leading-5">{name}</h2>;
 
   return (
-    <div
-      onClick={handleCardClick}   // ✅ navigate to product page
-      className="
-        group bg-white rounded-sm overflow-hidden cursor-pointer
-        border border-gray-200
-        hover:shadow-lg transition-all duration-300
-      "
-    >
-      {/* Image */}
-      <div className="relative aspect-square overflow-hidden bg-[#f7f5f2]">
-        <img
-          src={product.image_url}
-          alt={product.name}
-          className="
-            w-full h-full object-cover
-            transition-transform duration-500
-            group-hover:scale-105
-          "
-        />
-      </div>
+    <article className="flex min-w-0 flex-col rounded-sm border border-[#e6e1d8] bg-white motion-safe:transition-shadow hover:shadow-sm">
+      {thrift ? photo : (
+        <Link href={href} className="group block focus-visible:z-10">
+          {photo}
+          <div className="px-3 pt-3 group-hover:underline sm:px-4 sm:pt-4">{title}</div>
+        </Link>
+      )}
 
-      {/* Content */}
-      <div className="p-4 space-y-3">
-        {/* Product Name */}
-        <h3 className="text-sm font-bold text-black leading-snug line-clamp-2 min-h-[40px]">
-          {product.name}
-        </h3>
+      <div className={"flex flex-1 flex-col gap-2.5 p-3 sm:p-4" + (thrift ? "" : " pt-2.5 sm:pt-2.5")}>
+        {thrift && (
+          <>
+            <p className="line-clamp-1 text-xs font-medium uppercase tracking-wide text-market-muted">{product.category}</p>
+            {title}
+          </>
+        )}
+        {thrift ? (
+          <>
+            <p className="line-clamp-2 min-h-10 break-words text-sm leading-5 text-market-muted">{product.description}</p>
+            <p className="line-clamp-1 text-xs text-market-muted">{product.seller_id?.name ? "Seller " + product.seller_id.name : ""}</p>
+          </>
+        ) : (
+          <div className="flex min-h-5 items-center gap-1.5 text-xs text-market-muted">
+            {typeof rating === "number" && <><Star size={14} aria-hidden="true" className="fill-current" /><span aria-label={"Rated " + rating + " out of 5"}>{rating} / 5</span></>}
+          </div>
+        )}
 
-        {/* Rating */}
-        <div className="flex items-center gap-1">
-          {[...Array(5)].map((_, i) => (
-            <Star
-              key={i}
-              className={`h-3.5 w-3.5 ${i < Math.floor(product.rating)
-                  ? "fill-black text-black"
-                  : "text-gray-300"
-                }`}
-            />
-          ))}
-          <span className="text-xs text-gray-500 ml-1">
-            {product.rating}
-          </span>
+        <div className="mt-auto pt-0.5">
+          <p className="break-words text-base font-semibold tabular-nums">₹{Number(price).toFixed(2)}</p>
+          {!thrift && <p className="mt-1 text-xs text-market-muted">{stock > 0 ? stock + " in stock" : "Out of stock"}</p>}
         </div>
-
-        {/* Price & Stock */}
-        <div className="flex items-center justify-between">
-          <span className="text-base font-semibold text-black">
-          ₹{product.price.toFixed(2)}
-          </span>
-          <span
-            className={`text-xs ${product.stock > 0
-                ? "text-gray-500"
-                : "text-red-500"
-              }`}
-          >
-            {product.stock > 0
-              ? `${product.stock} in stock`
-              : "Out of stock"}
-          </span>
-        </div>
-
-        {/* Add to Cart Button */}
-        <button
-          onClick={handleAddToCart}   // ✅ does NOT trigger card click
-          disabled={product.stock === 0 || isAdding}
-          className={`
-            w-full flex items-center justify-center gap-2
-            py-2 text-sm font-medium tracking-wide
-            cursor-pointer
-            border-gray-400
-            transition-all duration-300
-            ${product.stock === 0
-              ? ""
-              : isAdding
-                ? "bg-[#f7f5f2] text-black"
-                : "bg-[#f7f5f2] text-black hover:bg-[#d2cac0]"
-            }
-          `}
-        >
-          <ShoppingCart className="h-4 w-4" />
-          {isAdding
-            ? "Added"
-            : product.stock === 0
-              ? "Out of Stock"
-              : "Add to Cart"}
-        </button>
+        <AddToCartButton product={product} unavailable={!thrift && !(stock > 0)} />
       </div>
-    </div>
+    </article>
   );
 }

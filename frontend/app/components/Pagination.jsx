@@ -1,95 +1,33 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function Pagination({ currentPage, totalPages, onPageChange }) {
-  const getPageNumbers = () => {
-    const pages = [];
-    const showPages = 5;
+  if (totalPages < 2) return null;
 
-    if (totalPages <= showPages) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) pages.push(i);
-        pages.push("...");
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1);
-        pages.push("...");
-        for (let i = totalPages - 3; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        pages.push(1, "...");
-        pages.push(currentPage - 1, currentPage, currentPage + 1);
-        pages.push("...");
-        pages.push(totalPages);
-      }
-    }
+  const pages = [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])]
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b);
 
-    return pages;
-  };
-
-  if (totalPages <= 1) return null;
+  const control = "flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[#d8d2c6] px-2 text-sm hover:border-[#6f6451] disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <div className="flex items-center justify-center gap-2 mt-12">
-
-      {/* Previous */}
-      <button
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1}
-        className="
-          h-10 w-10 flex items-center justify-center
-          border border-gray-300
-          text-black
-          hover:border-black
-          disabled:opacity-40 disabled:cursor-not-allowed
-          transition
-          cursor-pointer
-        "
-      >
-        <ChevronLeft className="h-4 w-4" />
+    <nav aria-label="Product pages" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+      <button aria-label="Previous page" type="button" disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)} className={control}>
+        <ChevronLeft size={19} aria-hidden="true" />
       </button>
-
-      {/* Page Numbers */}
-      {getPageNumbers().map((page, index) => (
-        <button
-          key={index}
-          onClick={() => typeof page === "number" && onPageChange(page)}
-          disabled={page === "..."}
-          className={`
-            min-w-[40px] h-10 px-2
-            text-sm font-medium
-            transition
-            cursor-pointer
-            ${page === currentPage
-              ? "bg-[#867964] text-white"
-              : page === "..."
-                ? "text-gray-400 cursor-default"
-                : "border border-gray-300 text-black hover:border-black"
-            }
-          `}
-        >
-          {page}
-        </button>
-      ))}
-
-      {/* Next */}
-      <button
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages}
-        className="
-          h-10 w-10 flex items-center justify-center
-          border border-gray-300
-          text-black
-          hover:border-black
-          disabled:opacity-40 disabled:cursor-not-allowed
-          transition
-          cursor-pointer
-        "
-      >
-        <ChevronRight className="h-4 w-4" />
+      <span className="px-2 text-sm sm:hidden">Page {currentPage} of {totalPages}</span>
+      <div className="hidden items-center gap-2 sm:flex">
+        {pages.map((page, index) => (
+          <div key={page} className="flex items-center gap-2">
+            {index > 0 && page > pages[index - 1] + 1 && <span aria-hidden="true">…</span>}
+            <button type="button" aria-label={"Page " + page} aria-current={page === currentPage ? "page" : undefined} onClick={() => onPageChange(page)} className={control + (page === currentPage ? " bg-[#6f6451] text-white" : "")}>
+              {page}
+            </button>
+          </div>
+        ))}
+      </div>
+      <button aria-label="Next page" type="button" disabled={currentPage === totalPages} onClick={() => onPageChange(currentPage + 1)} className={control}>
+        <ChevronRight size={19} aria-hidden="true" />
       </button>
-    </div>
+    </nav>
   );
 }

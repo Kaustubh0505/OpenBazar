@@ -1,97 +1,90 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import axios from "axios";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { selectList, useStoreResource } from "./useStoreResource";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(callback) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function motionIsReduced() {
+  return window.matchMedia(motionQuery).matches;
+}
+
+function reduceOnServer() {
+  return true;
+}
 
 export function HeroSlider() {
-    const [banners, setBanners] = useState([]);
-    const [currentSlide, setCurrentSlide] = useState(0);
+  const { data: banners = [] } = useStoreResource("/api/banners", selectList);
+  const [slide, setSlide] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const reducedMotion = useSyncExternalStore(subscribeToMotion, motionIsReduced, reduceOnServer);
+  const count = banners.length;
+  const activeSlide = Math.min(slide, count - 1);
+  const rotating = count > 1 && playing && !hovered && !reducedMotion;
 
-    useEffect(() => {
-        fetchBanners();
-    }, []);
+  useEffect(() => {
+    if (!rotating) return;
+    const interval = window.setInterval(() => {
+      if (!document.hidden) setSlide((current) => (current + 1) % count);
+    }, 6000);
+    return () => window.clearInterval(interval);
+  }, [count, rotating]);
 
-    useEffect(() => {
-        if (banners.length <= 1) return;
+  if (!count) return null;
 
-        const interval = setInterval(() => {
-            nextSlide();
-        }, 3000); // 3 seconds
+  function showSlide(next) {
+    setSlide((next + count) % count);
+    setPlaying(false);
+  }
 
-        return () => clearInterval(interval);
-    }, [currentSlide, banners.length]);
+  const arrow = "absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#2f2a24]/85 text-white hover:bg-[#2f2a24]";
 
-    const fetchBanners = async () => {
-        try {
-            const res = await axios.get(
-                `${process.env.NEXT_PUBLIC_BACKENDURL}/api/banners`
-            );
-            setBanners(res.data || []);
-        } catch (error) {
-            console.error("Error fetching banners:", error);
+  return (
+    <section
+      aria-label="Store promotions"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget) && !event.target.closest("[data-rotation]")) {
+          setPlaying(false);
         }
-    };
+      }}
+      className="relative h-[clamp(11rem,30vw,25rem)] overflow-hidden bg-[#e6e1d8]"
+    >
+      {count > 1 && !reducedMotion && (
+        <button data-rotation type="button" aria-label={playing ? "Pause slideshow" : "Play slideshow"} onClick={() => setPlaying(!playing)} className="absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-full bg-[#2f2a24]/85 text-white hover:bg-[#2f2a24]">
+          {playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+        </button>
+      )}
 
-    const nextSlide = () => {
-        setCurrentSlide((prev) => (prev === banners.length - 1 ? 0 : prev + 1));
-    };
+      <div aria-live={rotating ? "off" : "polite"} className="flex h-full motion-safe:transition-transform motion-safe:duration-300" style={{ transform: "translateX(-" + activeSlide * 100 + "%)" }}>
+        {banners.map((banner, index) => (
+          <div key={banner._id} role="group" aria-roledescription="slide" aria-label={(index + 1) + " of " + count} aria-hidden={index !== activeSlide} className="h-full w-full shrink-0">
+            {/* Banners can be hosted on seller-configured image origins. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={banner.image_url} alt={banner.title?.trim() || "OpenBazar promotion"} className="h-full w-full object-cover" />
+          </div>
+        ))}
+      </div>
 
-    const prevSlide = () => {
-        setCurrentSlide((prev) => (prev === 0 ? banners.length - 1 : prev - 1));
-    };
-
-    if (banners.length === 0) return null;
-
-    return (
-        <div className="relative w-full h-[400px]">
-            {/* Slides */}
-            <div
-                className="w-full h-full flex transition-transform duration-500 ease-in-out"
-                style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-            >
-                {banners.map((banner, index) => (
-                    <div key={banner._id} className="min-w-full h-full relative">
-                        <img
-                            src={banner.image_url}
-                            alt={banner.title || "Banner"}
-                            className="w-full h-full object-cover"
-                        />
-                        {/* Optional Overlay / Title could go here */}
-                    </div>
-                ))}
-            </div>
-
-            {/* Navigation Arrows (Only show if > 1 banner) */}
-            {banners.length > 1 && (
-                <>
-                    <button
-                        onClick={prevSlide}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-2 rounded-full backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer"
-                    >
-                        <ChevronLeft className="h-6 w-6" />
-                    </button>
-
-                    <button
-                        onClick={nextSlide}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-2 rounded-full backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer"
-                    >
-                        <ChevronRight className="h-6 w-6" />
-                    </button>
-
-                    {/* Indicators */}
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                        {banners.map((_, index) => (
-                            <button
-                                key={index}
-                                onClick={() => setCurrentSlide(index)}
-                                className={`w-2.5 h-2.5 rounded-full transition-colors cursor-pointer ${currentSlide === index ? "bg-white" : "bg-white/50 hover:bg-white/80"
-                                    }`}
-                            />
-                        ))}
-                    </div>
-                </>
-            )}
-        </div>
-    );
+      {count > 1 && (
+        <>
+          <button type="button" aria-label="Previous promotion" onClick={() => showSlide(activeSlide - 1)} className={arrow + " left-3"}><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" aria-label="Next promotion" onClick={() => showSlide(activeSlide + 1)} className={arrow + " right-3"}><ChevronRight aria-hidden="true" /></button>
+          <div className="absolute inset-x-14 bottom-2 flex items-center justify-center">
+            <span className="rounded-full bg-[#2f2a24]/85 px-2.5 py-1 text-xs tabular-nums text-white">{activeSlide + 1} / {count}</span>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
