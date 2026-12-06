@@ -95,7 +95,7 @@ export default function BannerManagement() {
     if (loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2]">
-                <Loader2 className="h-10 w-10 animate-spin text-black" />
+                <Loader2 className="h-10 w-10 animate-spin text-foreground" />
             </div>
         );
     }
@@ -106,11 +106,11 @@ export default function BannerManagement() {
                 <div className="flex items-center gap-4 mb-8">
                     <button
                         onClick={() => router.push("/admin/dashboard")}
-                        className="text-gray-500 hover:text-black cursor-pointer"
+                        className="text-market-muted hover:text-foreground cursor-pointer"
                     >
                         &larr; Back to Dashboard
                     </button>
-                    <h1 className="text-3xl font-bold text-gray-800">Manage Banners</h1>
+                    <h1 className="market-heading">Manage Banners</h1>
                 </div>
 
                 {/* Upload Section */}
@@ -135,7 +135,7 @@ export default function BannerManagement() {
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-market-muted">
                                 Recommended size: 1920x600px. <br />
                                 Supported formats: JPG, PNG, WEBP.
                             </p>
@@ -154,7 +154,7 @@ export default function BannerManagement() {
                 {/* Banner List */}
                 <div className="grid grid-cols-1 gap-6">
                     {banners.length === 0 ? (
-                        <p className="text-center text-gray-500 py-10">No banners uploaded yet.</p>
+                        <p className="text-center text-market-muted py-10">No banners uploaded yet.</p>
                     ) : (
                         banners.map((banner, index) => (
                             <div key={banner._id} className="bg-white p-4 rounded-xl shadow-sm flex items-center gap-6 group">
@@ -163,7 +163,7 @@ export default function BannerManagement() {
                                     <img src={banner.image_url} alt="Banner" className="w-full h-full object-cover" />
                                 </div>
                                 <div className="flex-1">
-                                    <p className="text-sm text-gray-500">Uploaded on {new Date(banner.createdAt).toLocaleDateString()}</p>
+                                    <p className="text-sm text-market-muted">Uploaded on {new Date(banner.createdAt).toLocaleDateString()}</p>
                                 </div>
                                 <button
                                     onClick={() => handleDelete(banner._id)}

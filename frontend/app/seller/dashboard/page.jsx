@@ -111,7 +111,7 @@ export default function SellerDashboard() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2]">
-        <Loader2 className="h-10 w-10 animate-spin text-black" />
+        <Loader2 className="h-10 w-10 animate-spin text-foreground" />
       </div>
     );
   }
@@ -126,7 +126,7 @@ export default function SellerDashboard() {
       <div className="max-w-6xl mx-auto p-8">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-semibold text-black">
+          <h1 className="market-heading">
             Dashboard
           </h1>
 
@@ -143,17 +143,17 @@ export default function SellerDashboard() {
         {/* Product Table */}
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
           <div className="p-6 border-b flex justify-between items-center">
-            <h2 className="text-lg font-medium text-black">
+            <h2 className="text-lg font-medium text-foreground">
               Your Inventory
             </h2>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-market-muted">
               {filteredProducts.length} Product{filteredProducts.length !== 1 && 's'} Found
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-gray-600 uppercase text-xs">
+              <thead className="bg-gray-50 text-market-muted uppercase text-xs">
                 <tr>
                   <th className="px-6 py-4">Image</th>
                   <th className="px-6 py-4">Name</th>
@@ -168,13 +168,13 @@ export default function SellerDashboard() {
                   <tr>
                     <td
                       colSpan="5"
-                      className="px-6 py-10 text-center text-gray-500"
+                      className="px-6 py-10 text-center text-market-muted"
                     >
                       No products found.
                       {products.length === 0 && (
                         <button
                           onClick={() => router.push("/seller/add-product")}
-                          className="ml-2 underline text-black cursor-pointer"
+                          className="ml-2 underline text-foreground cursor-pointer"
                         >
                           Add your first product
                         </button>
@@ -199,7 +199,7 @@ export default function SellerDashboard() {
                       </td>
 
                       {/* NAME */}
-                      <td className="px-6 py-4 font-semibold text-black">
+                      <td className="px-6 py-4 font-semibold text-foreground">
                         {p.name}
                         {p.stock === 0 && (
                           <span className="ml-2 px-2 py-0.5 bg-red-100 text-red-700 text-[10px] rounded-full uppercase tracking-wider font-bold">
@@ -209,12 +209,12 @@ export default function SellerDashboard() {
                       </td>
 
                       {/* PRICE */}
-                      <td className="px-6 py-4 font-semibold text-gray-700">
+                      <td className="px-6 py-4 font-semibold text-market-muted">
                         ₹{p.price}
                       </td>
 
                       {/* STOCK (Editable) */}
-                      <td className="px-6 py-4 font-semibold text-gray-700">
+                      <td className="px-6 py-4 font-semibold text-market-muted">
                         {editingStockId === p._id ? (
                           <div className="flex items-center gap-2">
                             <input
@@ -245,7 +245,7 @@ export default function SellerDashboard() {
                             </button>
                             <button
                               onClick={handleCancelEdit}
-                              className="p-1 rounded bg-gray-200 text-gray-600 hover:bg-gray-300 transition cursor-pointer"
+                              className="p-1 rounded bg-gray-200 text-market-muted hover:bg-gray-300 transition cursor-pointer"
                               title="Cancel"
                             >
                               <X className="h-4 w-4" />
@@ -254,7 +254,7 @@ export default function SellerDashboard() {
                         ) : (
                           <button
                             onClick={() => handleStartEditStock(p)}
-                            className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-black transition cursor-pointer border border-gray-200 px-3 py-1.5 rounded hover:border-gray-400"
+                            className="flex items-center gap-1.5 text-xs font-medium text-market-muted hover:text-foreground transition cursor-pointer border border-gray-200 px-3 py-1.5 rounded hover:border-gray-400"
                           >
                             <Edit2 className="h-3 w-3" />
                             Edit Stock

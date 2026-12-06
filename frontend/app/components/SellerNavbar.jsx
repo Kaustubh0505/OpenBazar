@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Search, User, LogOut, LayoutDashboard, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -16,21 +17,22 @@ export function SellerNavbar({ onSearch, onFilterChange }) {
     };
 
     return (
-        <nav className="sticky top-0 z-50 bg-white border-b border-gray-200">
+        <nav className="storefront sticky top-0 z-50 bg-white border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-between h-16">
+                <div className="grid grid-cols-[1fr_auto] items-center gap-3 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
 
                     {/* Logo & Brand */}
-                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => router.push("/seller/dashboard")}>
-                        <Store className="h-6 w-6 text-black" />
-                        <span className="text-xl font-semibold text-black">Seller Center</span>
-                    </div>
+                    <Link href="/seller/dashboard" className="flex min-h-11 items-center gap-2">
+                        <Store className="h-6 w-6 text-foreground" />
+                        <span className="text-xl font-semibold text-foreground">Seller Center</span>
+                    </Link>
 
                     {/* Search & Filter */}
-                    <div className="flex-1 max-w-xl mx-8 hidden md:flex items-center gap-4">
+                    <div className="order-last col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:order-none md:col-span-1 md:mx-3">
                         <div className="relative flex-1">
                             <input
-                                type="text"
+                                type="search"
+                                aria-label="Search seller products"
                                 placeholder="Search your products..."
                                 value={searchQuery}
                                 onChange={handleSearch}
@@ -40,8 +42,9 @@ export function SellerNavbar({ onSearch, onFilterChange }) {
                         </div>
 
                         <select
+                            aria-label="Filter by stock"
                             onChange={(e) => onFilterChange(e.target.value)}
-                            className="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg focus:ring-black focus:border-black block p-2.5 cursor-pointer"
+                            className="bg-white border border-gray-300 text-market-muted text-sm rounded-lg focus:ring-black focus:border-black block p-2.5 cursor-pointer"
                         >
                             <option value="all">All Items</option>
                             <option value="in_stock">In Stock</option>
@@ -53,11 +56,13 @@ export function SellerNavbar({ onSearch, onFilterChange }) {
                     <div className="flex items-center gap-4">
                         <div className="relative">
                             <button
+                                aria-label="Seller account"
+                                aria-expanded={isProfileOpen}
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                                 className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100 transition-colors"
                             >
                                 <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
-                                    <User className="h-5 w-5 text-gray-600" />
+                                    <User className="h-5 w-5 text-market-muted" />
                                 </div>
                             </button>
 
@@ -65,7 +70,7 @@ export function SellerNavbar({ onSearch, onFilterChange }) {
                                 <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
                                     <button
                                         onClick={() => router.push("/seller/dashboard")}
-                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-market-muted hover:bg-gray-50"
                                     >
                                         <LayoutDashboard className="h-4 w-4" />
                                         Dashboard

@@ -47,13 +47,13 @@ export default function ProductApproval() {
         <div className="min-h-screen bg-gray-100 p-8">
             <div className="max-w-6xl mx-auto">
                 <div className="flex items-center gap-4 mb-8">
-                    <button onClick={() => router.back()} className="text-gray-500 hover:text-black cursor-pointer">&larr; Back</button>
-                    <h1 className="text-3xl font-bold text-gray-800">Product Approvals</h1>
+                    <button onClick={() => router.back()} className="text-market-muted hover:text-foreground cursor-pointer">&larr; Back</button>
+                    <h1 className="market-heading">Product Approvals</h1>
                 </div>
 
                 <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-gray-600">
+                        <table className="w-full text-left text-market-muted">
                             <thead className="bg-gray-50 text-xs uppercase font-medium">
                                 <tr>
                                     <th className="px-6 py-4">Product Name</th>
@@ -73,7 +73,7 @@ export default function ProductApproval() {
                                 ) : (
                                     products.map((product) => (
                                         <tr key={product._id} className="hover:bg-gray-50 transition">
-                                            <td className="px-6 py-4 font-medium text-gray-800">
+                                            <td className="px-6 py-4 font-medium text-foreground">
                                                 <div className="flex items-center gap-3">
                                                     <img src={product.image_url} alt="" className="w-10 h-10 rounded object-cover bg-gray-200" />
                                                     {product.name}

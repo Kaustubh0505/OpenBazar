@@ -47,13 +47,13 @@ export default function UserManagement() {
         <div className="min-h-screen bg-gray-100 p-8">
             <div className="max-w-6xl mx-auto">
                 <div className="flex items-center gap-4 mb-8">
-                    <button onClick={() => router.back()} className="text-gray-500 hover:text-black cursor-pointer">&larr; Back</button>
-                    <h1 className="text-3xl font-bold text-gray-800">User Management</h1>
+                    <button onClick={() => router.back()} className="text-market-muted hover:text-foreground cursor-pointer">&larr; Back</button>
+                    <h1 className="market-heading">User Management</h1>
                 </div>
 
                 <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-gray-600">
+                        <table className="w-full text-left text-market-muted">
                             <thead className="bg-gray-50 text-xs uppercase font-medium">
                                 <tr>
                                     <th className="px-6 py-4">Name</th>
@@ -66,10 +66,10 @@ export default function UserManagement() {
                             <tbody className="divide-y divide-gray-100">
                                 {users.map((user) => (
                                     <tr key={user._id} className="hover:bg-gray-50 transition">
-                                        <td className="px-6 py-4 font-medium text-gray-800">{user.name}</td>
+                                        <td className="px-6 py-4 font-medium text-foreground">{user.name}</td>
                                         <td className="px-6 py-4">{user.email}</td>
                                         <td className="px-6 py-4">
-                                            <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs uppercase font-bold">
+                                            <span className="bg-gray-100 text-market-muted px-2 py-1 rounded text-xs uppercase font-bold">
                                                 {user.role}
                                             </span>
                                         </td>

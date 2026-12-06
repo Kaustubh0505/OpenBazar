@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, ImagePlus, Loader2, X } from "lucide-react";
+import { Navbar } from "../components/Navbar";
 
 export default function SellItemPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function SellItemPage() {
   const [imagePreview, setImagePreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState("");
 
   const handleInputChange = (e) => {
@@ -55,25 +57,26 @@ export default function SellItemPage() {
     setError("");
     setSuccess("");
 
-    if (!formData.name || !formData.description || !formData.price || !formData.category) {
-      return setError("Please fill in all fields");
-    }
+    const errors = {};
+    if (!imageFile) errors.image = "Choose a photo of your item.";
+    if (!formData.name.trim()) errors.name = "Enter an item name.";
+    if (!formData.description.trim()) errors.description = "Enter a description.";
+    if (!(Number(formData.price) > 0)) errors.price = "Enter a price greater than ₹0.";
+    if (!formData.category) errors.category = "Choose a category.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
 
-    if (!imageFile) return setError("Please upload a product image");
-    if (parseFloat(formData.price) <= 0) return setError("Price must be greater than 0");
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setError("Please log in to sell items.");
+      setTimeout(() => router.push("/auth/login"), 2000);
+      return;
+    }
 
     setLoading(true);
 
     try {
       const imageUrl = await uploadToCloudinary(imageFile);
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        setError("Please login to sell items");
-        setTimeout(() => router.push("/auth/login"), 2000);
-        return;
-      }
-
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_BACKENDURL}/api/thrift`,
         {
@@ -108,22 +111,23 @@ export default function SellItemPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f5f2] py-12 px-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="storefront min-h-screen bg-[#f7f5f2] text-foreground">
+      <Navbar />
+      <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
         {/* Header */}
         <div className="text-center mb-10">
           <div className="flex justify-start mb-4">
             <button
               onClick={() => router.push("/homePage")}
-              className="text-gray-500 hover:text-black cursor-pointer"
+              className="text-market-muted hover:text-foreground cursor-pointer"
             >
               &larr; Back to Home
             </button>
           </div>
-          <h1 className="text-3xl font-light text-black mb-2">
+          <h1 className="market-heading mb-2">
             Sell Your Item
           </h1>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-market-muted">
             List your pre-loved items and give them a new home
           </p>
         </div>
@@ -133,11 +137,11 @@ export default function SellItemPage() {
           <form onSubmit={handleSubmit} className="space-y-6 text-[#867964]">
             {/* Image */}
             <div>
-              <label className="block text-sm text-gray-700 mb-2">
+              <label htmlFor="thrift-item-photo" className="block text-sm text-market-muted mb-2">
                 Product Image
               </label>
 
-              <label className="flex items-center justify-center h-64 border border-dashed border-gray-300 cursor-pointer bg-[#fafafa] hover:border-black transition">
+              <label className="flex items-center justify-center h-64 focus-within:outline-2 focus-within:outline-[#6f6451] border border-dashed border-gray-300 cursor-pointer bg-[#fafafa] hover:border-black transition">
                 {imagePreview ? (
                   <div className="relative w-full h-full">
                     <img
@@ -157,7 +161,7 @@ export default function SellItemPage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="text-center text-gray-500">
+                  <div className="text-center text-market-muted">
                     <ImagePlus className="h-10 w-10 mx-auto mb-3" />
                     <p className="text-sm">
                       Click to upload or drag & drop
@@ -169,57 +173,84 @@ export default function SellItemPage() {
                 )}
                 <input
                   type="file"
-                  className="hidden"
+                  id="thrift-item-photo"
+                  className="sr-only"
+                  aria-invalid={Boolean(fieldErrors.image)}
+                  aria-describedby={fieldErrors.image ? "thrift-image-error" : undefined}
                   accept="image/*"
                   onChange={handleImageChange}
                 />
               </label>
+              {fieldErrors.image && <p id="thrift-image-error" role="alert" className="mt-1.5 text-sm text-red-700">{fieldErrors.image}</p>}
             </div>
 
             {/* Inputs */}
             {["name", "price"].map((field) => (
-              <input
-                key={field}
-                name={field}
-                value={formData[field]}
-                onChange={handleInputChange}
-                placeholder={field === "name" ? "Product Name" : "Price"}
-                type={field === "price" ? "number" : "text"}
-                className="w-full border border-gray-300 px-4 py-2.5 text-sm text-[#867964] focus:outline-none focus:border-black"
-              />
+              <div key={field}>
+                <label className="mb-1.5 block text-sm font-medium" htmlFor={"thrift-" + field}>{field === "name" ? "Item name" : "Price (₹)"}</label>
+                <input
+                  id={"thrift-" + field}
+                  name={field}
+                  value={formData[field]}
+                  onChange={handleInputChange}
+                  type={field === "price" ? "number" : "text"}
+                  step={field === "price" ? "any" : undefined}
+                  aria-required="true"
+                  aria-invalid={Boolean(fieldErrors[field])}
+                  aria-describedby={fieldErrors[field] ? "thrift-error-" + field : undefined}
+                  className="w-full border border-gray-300 px-4 py-2.5 text-sm"
+                />
+                {fieldErrors[field] && <p id={"thrift-error-" + field} role="alert" className="mt-1.5 text-sm text-red-700">{fieldErrors[field]}</p>}
+              </div>
             ))}
 
-            <textarea
-              name="description"
-              rows={4}
-              value={formData.description}
-              onChange={handleInputChange}
-              placeholder="Describe the item condition and details"
-              className="w-full border border-gray-300 px-4 py-2.5 text-sm text-[#867964] focus:outline-none focus:border-black"
-            />
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="thrift-description">Description</label>
+              <textarea
+                id="thrift-description"
+                name="description"
+                rows={4}
+                value={formData.description}
+                onChange={handleInputChange}
+                placeholder="Describe the item condition and details"
+                aria-required="true"
+                aria-invalid={Boolean(fieldErrors.description)}
+                aria-describedby={fieldErrors.description ? "thrift-description-error" : undefined}
+                className="w-full border border-gray-300 px-4 py-2.5 text-sm"
+              />
+              {fieldErrors.description && <p id="thrift-description-error" role="alert" className="mt-1.5 text-sm text-red-700">{fieldErrors.description}</p>}
+            </div>
 
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleInputChange}
-              className="w-full border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:border-black"
-            >
-              <option value="">Select Category</option>
-              <option>Electronics</option>
-              <option>Fashion</option>
-              <option>Home & Garden</option>
-              <option>Sports</option>
-              <option>Books</option>
-              <option>Toys</option>
-              <option>Other</option>
-            </select>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium" htmlFor="thrift-category">Category</label>
+              <select
+                id="thrift-category"
+                name="category"
+                value={formData.category}
+                onChange={handleInputChange}
+                aria-required="true"
+                aria-invalid={Boolean(fieldErrors.category)}
+                aria-describedby={fieldErrors.category ? "thrift-category-error" : undefined}
+                className="w-full border border-gray-300 px-4 py-2.5 text-sm"
+              >
+                <option value="">Select category</option>
+                <option>Electronics</option>
+                <option>Fashion</option>
+                <option>Home &amp; Garden</option>
+                <option>Sports</option>
+                <option>Books</option>
+                <option>Toys</option>
+                <option>Other</option>
+              </select>
+              {fieldErrors.category && <p id="thrift-category-error" role="alert" className="mt-1.5 text-sm text-red-700">{fieldErrors.category}</p>}
+            </div>
 
             {/* Messages */}
             {error && (
-              <div className="text-sm text-red-600">{error}</div>
+              <p role="alert" className="text-sm text-red-700">{error}</p>
             )}
             {success && (
-              <div className="text-sm text-green-600">{success}</div>
+              <p role="status" className="text-sm text-green-700">{success}</p>
             )}
 
             {/* Actions */}
@@ -252,7 +283,7 @@ export default function SellItemPage() {
             </div>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

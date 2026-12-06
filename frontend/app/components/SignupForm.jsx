@@ -7,6 +7,13 @@ import { useCart } from "../context/CartContext";
 import { motion } from "framer-motion";
 import { GoogleLogin } from "@react-oauth/google";
 
+const signupFields = [
+  { name: "name", label: "Full name", type: "text", autoComplete: "name", required: true },
+  { name: "email", label: "Email address", type: "email", autoComplete: "email", required: true },
+  { name: "password", label: "Password", type: "password", autoComplete: "new-password", required: true, minLength: 6 },
+  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
+];
+
 export default function SignupForm() {
   const router = useRouter();
   const { cart, syncCartWithDB, fetchCartFromDB } = useCart();
@@ -124,7 +131,7 @@ export default function SignupForm() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className="min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4"
+      className="storefront min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4"
     >
       <motion.div
         initial={{ y: 40, opacity: 0 }}
@@ -134,45 +141,33 @@ export default function SignupForm() {
       >
         {/* ================= LEFT ================= */}
         <div className="px-8 py-10 flex flex-col justify-center">
-          <h2 className="text-3xl font-semibold text-[#2f2a24] mb-2">
+          <h1 className="market-heading mb-2">
             {step === "signup" ? "Create your account" : "Verify OTP"}
-          </h2>
+          </h1>
 
           <p className="text-sm text-[#5b5244] mb-8">
             Buy & sell effortlessly on <b>OpenBazar</b>
           </p>
 
-          {error && (
-            <p className="text-red-500 text-sm mb-4">{error}</p>
-          )}
+          {error && step === "signup" && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
 
           {/* ================= SIGNUP ================= */}
           {step === "signup" && (
             <>
               <form onSubmit={handleSignup} className="space-y-4">
-                {["name", "email", "password", "phone"].map((field) => (
-                  <input
-                    key={field}
-                    type={field === "password" ? "password" : field === "phone" ? "tel" : "text"}
-                    name={field}
-                    placeholder={
-                      field === "name"
-                        ? "Full Name"
-                        : field === "email"
-                        ? "Email address"
-                        : field === "password"
-                        ? "Password"
-                        : "Phone Number"
-                    }
-                    value={formData[field]}
-                    onChange={handleChange}
-                    className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
-                               text-[#4a443a] placeholder:text-[#8a8173]
-                               focus:outline-none focus:border-[#8b7a5e]"
-                  />
+                {signupFields.map(({ label, ...field }) => (
+                  <label key={field.name} className="block text-sm text-foreground">
+                    <span className="mb-1.5 block">{label}</span>
+                    <input
+                      {...field}
+                      value={formData[field.name]}
+                      onChange={handleChange}
+                      className="w-full rounded-full border border-[#cfc6b8] px-5 py-3"
+                    />
+                  </label>
                 ))}
 
-                <label className="flex items-center gap-3 text-sm text-[#4a443a] cursor-pointer">
+                <label className="flex items-center gap-3 text-sm text-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.role === "seller"}
@@ -221,17 +216,23 @@ export default function SignupForm() {
                 OTP sent to <b>{formData.email}</b>
               </p>
 
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="Enter OTP"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
-                           text-[#4a443a] placeholder:text-[#8a8173]
-                           focus:outline-none focus:border-[#8b7a5e]"
-              />
+              <div>
+                <label className="block text-sm text-foreground">
+                  <span className="mb-1.5 block">Verification code</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(event) => setOtp(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "signup-otp-error" : undefined}
+                    className="w-full rounded-full border border-[#cfc6b8] px-5 py-3"
+                  />
+                </label>
+                {error && <p id="signup-otp-error" role="alert" className="mt-1.5 text-sm text-red-700">{error}</p>}
+              </div>
 
               <button
                 onClick={handleVerifyOtp}
@@ -257,11 +258,11 @@ export default function SignupForm() {
         {/* ================= RIGHT ================= */}
         <motion.div className="hidden md:flex bg-[#f3efe8] items-center justify-center px-10">
           <div className="text-center max-w-sm">
-            <h2 className="text-3xl font-bold text-[#2f2a24] mb-6">
+            <h2 className="text-3xl font-bold text-foreground mb-6">
               Welcome to OpenBazar
             </h2>
 
-            <h3 className="text-xl font-semibold text-[#2f2a24] mb-4">
+            <h3 className="text-xl font-semibold text-foreground mb-4">
               Buy & Sell with Confidence
             </h3>
 

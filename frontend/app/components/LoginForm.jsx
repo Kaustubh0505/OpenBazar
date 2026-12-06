@@ -14,8 +14,6 @@ export default function LoginForm() {
 
   const { cart, syncCartWithDB, fetchCartFromDB } = useCart();
 
-  const [mode, setMode] = useState("password"); // password | otp
-  const [step, setStep] = useState("login"); // login | otp
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,8 +22,6 @@ export default function LoginForm() {
     password: "",
     email: "",
   });
-
-  const [otp, setOtp] = useState("");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -106,7 +102,7 @@ export default function LoginForm() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className="min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4"
+      className="storefront min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4"
     >
       <motion.div
         initial={{ y: 40, opacity: 0 }}
@@ -116,41 +112,49 @@ export default function LoginForm() {
       >
         {/* ================= LEFT ================= */}
         <div className="px-8 py-10 flex flex-col justify-center">
-          <h2 className="text-3xl font-semibold text-[#2f2a24] mb-2">
+          <h1 className="market-heading mb-2">
             Welcome Back
-          </h2>
+          </h1>
 
           <p className="text-sm text-[#5b5244] mb-8">
             Login to continue shopping on <b>OpenBazar</b>
           </p>
 
           {error && (
-            <p className="text-red-500 text-sm mb-4">{error}</p>
+            <p role="alert" className="text-red-700 text-sm mb-4">{error}</p>
           )}
 
           {/* PASSWORD LOGIN */}
           <form onSubmit={handlePasswordLogin} className="space-y-4">
-            <input
-              type="text"
-              name="identifier"
-              placeholder="Email or Phone"
-              value={formData.identifier}
-              onChange={handleChange}
-              className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
-                         text-[#4a443a] placeholder:text-[#8a8173]
-                         focus:outline-none focus:border-[#8b7a5e]"
-            />
+            <label className="block text-sm text-foreground">
+              <span className="mb-1.5 block">Email or phone</span>
+              <input
+                type="text"
+                name="identifier"
+                required
+                autoComplete="username"
+                value={formData.identifier}
+                onChange={handleChange}
+                className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
+                           text-foreground placeholder:text-[#8a8173]
+                           focus:outline-none focus:border-[#8b7a5e]"
+              />
+            </label>
 
-            <input
-              type="password"
-              name="password"
-              placeholder="Password"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
-                         text-[#4a443a] placeholder:text-[#8a8173]
-                         focus:outline-none focus:border-[#8b7a5e]"
-            />
+            <label className="block text-sm text-foreground">
+              <span className="mb-1.5 block">Password</span>
+              <input
+                type="password"
+                name="password"
+                required
+                autoComplete="current-password"
+                value={formData.password}
+                onChange={handleChange}
+                className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
+                           text-foreground placeholder:text-[#8a8173]
+                           focus:outline-none focus:border-[#8b7a5e]"
+              />
+            </label>
 
             <div className="flex justify-end">
               <button
@@ -200,11 +204,11 @@ export default function LoginForm() {
         {/* ================= RIGHT ================= */}
         <motion.div className="hidden md:flex bg-[#f3efe8] items-center justify-center px-10">
           <div className="text-center max-w-sm">
-            <h2 className="text-3xl font-bold text-[#2f2a24] mb-6">
+            <h2 className="text-3xl font-bold text-foreground mb-6">
               Welcome Back 👋
             </h2>
 
-            <h3 className="text-xl font-semibold text-[#2f2a24] mb-4">
+            <h3 className="text-xl font-semibold text-foreground mb-4">
               Continue Your OpenBazar Journey
             </h3>
 
