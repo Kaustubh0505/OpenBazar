@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { CheckoutSteps } from "../../components/CheckoutSteps";
 
 export default function CheckoutReview() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function CheckoutReview() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2]">
-        <Loader2 className="h-10 w-10 animate-spin text-[#6f6451]" />
+        <Loader2 className="h-10 w-10 animate-spin text-market-muted" />
       </div>
     );
   }
@@ -65,7 +66,7 @@ export default function CheckoutReview() {
         transition={{ duration: 0.6, delay: 0.1 }}
         className="max-w-4xl mx-auto"
       >
-        <CheckoutSteps />
+        <CheckoutSteps current="Review" />
 
         {/* Back */}
         <motion.div
@@ -76,13 +77,13 @@ export default function CheckoutReview() {
         >
           <button
             onClick={() => router.push("/checkout/address")}
-            className="text-[#6f6451] hover:underline flex items-center gap-2 cursor-pointer"
+            className="text-market-muted hover:underline flex items-center gap-2 cursor-pointer"
           >
             ← Back to Address
           </button>
         </motion.div>
 
-        <h1 className="text-2xl font-light text-gray-900 mb-8">
+        <h1 className="market-heading mb-8">
           Review Your Order
         </h1>
 
@@ -96,29 +97,29 @@ export default function CheckoutReview() {
               className="bg-white border border-gray-200 p-6"
             >
               <div className="flex justify-between mb-4">
-                <h2 className="flex items-center gap-2 font-medium text-gray-900">
+                <h2 className="flex items-center gap-2 font-medium text-foreground">
                   <MapPin className="h-5 w-5" />
                   Shipping Address
                 </h2>
                 <button
                   onClick={() => router.push("/checkout/address")}
-                  className="text-sm underline text-[#6f6451] cursor-pointer"
+                  className="text-sm underline text-market-muted cursor-pointer"
                 >
                   Change
                 </button>
               </div>
 
-              <p className="font-medium text-gray-900">
+              <p className="font-medium text-foreground">
                 {shippingAddress.fullName}
               </p>
-              <p className="text-sm text-[#6f6451]">
+              <p className="text-sm text-market-muted">
                 {shippingAddress.street}
               </p>
-              <p className="text-sm text-[#6f6451]">
+              <p className="text-sm text-market-muted">
                 {shippingAddress.city}, {shippingAddress.state} –{" "}
                 {shippingAddress.pincode}
               </p>
-              <p className="text-sm text-[#6f6451]">
+              <p className="text-sm text-market-muted">
                 {shippingAddress.country}
               </p>
               <p className="text-sm text-[#8c8275] mt-1">
@@ -133,7 +134,7 @@ export default function CheckoutReview() {
               transition={{ delay: 0.1 }}
               className="bg-white border border-gray-200 p-6"
             >
-              <h2 className="flex items-center gap-2 font-medium text-gray-900 mb-4">
+              <h2 className="flex items-center gap-2 font-medium text-foreground mb-4">
                 <Package className="h-5 w-5" />
                 Items ({cart.length})
               </h2>
@@ -153,17 +154,17 @@ export default function CheckoutReview() {
                       className="w-20 h-20 object-cover bg-gray-100"
                     />
                     <div className="flex-1">
-                      <p className="font-medium text-gray-900">
+                      <p className="font-medium text-foreground">
                         {item.name}
                       </p>
                       <p className="text-sm text-[#8c8275]">
                         Qty: {item.quantity}
                       </p>
-                      <p className="text-sm text-[#6f6451] mt-1">
+                      <p className="text-sm text-market-muted mt-1">
                         ₹{item.price.toFixed(2)}
                       </p>
                     </div>
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-foreground">
                       ₹{(item.price * item.quantity).toFixed(2)}
                     </div>
                   </motion.div>
@@ -179,13 +180,13 @@ export default function CheckoutReview() {
             transition={{ delay: 0.2 }}
             className="lg:col-span-1"
           >
-            <div className="bg-white border border-gray-200 p-6 sticky top-24">
-              <h2 className="flex items-center gap-2 font-medium text-gray-900 mb-4">
+            <div className="rounded-sm border border-[#e6e1d8] bg-white p-4 sm:p-6 lg:sticky lg:top-24">
+              <h2 className="flex items-center gap-2 font-medium text-foreground mb-4">
                 <ShoppingBag className="h-5 w-5" />
                 Order Summary
               </h2>
 
-              <div className="space-y-3 text-sm text-[#6f6451]">
+              <div className="space-y-3 text-sm text-market-muted">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span>₹{subtotal.toFixed(2)}</span>
@@ -195,7 +196,7 @@ export default function CheckoutReview() {
                   <span>Free</span>
                 </div>
 
-                <div className="border-t pt-3 flex justify-between text-lg font-medium text-gray-900">
+                <div className="border-t pt-3 flex justify-between text-lg font-medium text-foreground">
                   <span>Total</span>
                   <span>₹{total.toFixed(2)}</span>
                 </div>
@@ -212,51 +213,5 @@ export default function CheckoutReview() {
         </div>
       </motion.div>
     </motion.div>
-  );
-}
-
-/* ---------------- Steps ---------------- */
-
-function CheckoutSteps() {
-  return (
-    <div className="flex items-center justify-between mb-10 text-sm font-semibold">
-      <Step done label="Address" />
-      <Line done />
-      <Step active label="Review" />
-      <Line />
-      <Step label="Payment" />
-    </div>
-  );
-}
-
-function Step({ label, active, done }) {
-  return (
-    <div
-      className={`flex items-center ${
-        active || done ? "text-gray-900" : "text-[#8c8275]"
-      }`}
-    >
-      <span
-        className={`w-8 h-8 flex items-center justify-center rounded-full mr-2
-        ${
-          done || active
-            ? "bg-[#867964] text-white"
-            : "bg-[#e6e1d8] text-[#6f6451]"
-        }`}
-      >
-        {done ? "✓" : label[0]}
-      </span>
-      {label}
-    </div>
-  );
-}
-
-function Line({ done }) {
-  return (
-    <div
-      className={`flex-1 h-px mx-4 ${
-        done ? "bg-[#867964]" : "bg-[#d8d2c6]"
-      }`}
-    />
   );
 }

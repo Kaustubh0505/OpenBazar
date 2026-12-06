@@ -5,6 +5,7 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { Plus, CheckCircle, ArrowRight, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { CheckoutSteps } from "../../components/CheckoutSteps";
 
 export default function CheckoutAddress() {
   const router = useRouter();
@@ -73,7 +74,7 @@ export default function CheckoutAddress() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2]">
-        <Loader2 className="h-10 w-10 animate-spin text-[#6f6451]" />
+        <Loader2 className="h-10 w-10 animate-spin text-market-muted" />
       </div>
     );
   }
@@ -92,7 +93,7 @@ export default function CheckoutAddress() {
         className="max-w-3xl mx-auto"
       >
         {/* Progress */}
-        <CheckoutSteps />
+        <CheckoutSteps current="Address" />
 
         {/* Back */}
         <motion.div
@@ -103,13 +104,13 @@ export default function CheckoutAddress() {
         >
           <button
             onClick={() => router.push("/cart")}
-            className="text-[#6f6451] hover:underline flex items-center gap-2 cursor-pointer"
+            className="text-market-muted hover:underline flex items-center gap-2 cursor-pointer"
           >
             ← Back to Cart
           </button>
         </motion.div>
 
-        <h1 className="text-2xl font-light text-gray-900 mb-6">
+        <h1 className="market-heading mb-6">
           Select Delivery Address
         </h1>
 
@@ -126,7 +127,7 @@ export default function CheckoutAddress() {
               transition={{ duration: 0.4 }}
               className="bg-white border border-gray-200 p-8 text-center"
             >
-              <p className="text-[#6f6451] mb-4">
+              <p className="text-market-muted mb-4">
                 No saved addresses found
               </p>
               <button
@@ -155,19 +156,19 @@ export default function CheckoutAddress() {
                 `}
               >
                 {selectedAddress === addr._id && (
-                  <CheckCircle className="absolute top-4 right-4 text-[#6f6451] h-5 w-5" />
+                  <CheckCircle className="absolute top-4 right-4 text-market-muted h-5 w-5" />
                 )}
 
-                <p className="text-lg font-bold text-gray-900">
+                <p className="text-lg font-bold text-foreground">
                   {addr.fullName}
                 </p>
-                <p className="text-sm text-[#6f6451]">
+                <p className="text-sm text-market-muted">
                   {addr.street}, {addr.city}
                 </p>
-                <p className="text-sm text-[#6f6451]">
+                <p className="text-sm text-market-muted">
                   {addr.state} - {addr.pincode}
                 </p>
-                <p className="text-sm text-[#6f6451]">
+                <p className="text-sm text-market-muted">
                   {addr.country}
                 </p>
                 <p className="text-sm text-[#8c8275] mt-2">
@@ -188,7 +189,7 @@ export default function CheckoutAddress() {
           >
             <button
               onClick={() => router.push("/account/profile")}
-              className="text-sm text-[#6f6451] underline cursor-pointer"
+              className="text-sm text-market-muted underline cursor-pointer"
             >
               Manage Addresses
             </button>
@@ -205,44 +206,4 @@ export default function CheckoutAddress() {
       </motion.div>
     </motion.div>
   );
-}
-
-/* ---------------- Checkout Steps ---------------- */
-
-function CheckoutSteps() {
-  return (
-    <div className="flex items-center justify-between mb-10 text-sm font-semibold">
-      <Step active label="Address" />
-      <Line />
-      <Step label="Review" />
-      <Line />
-      <Step label="Payment" />
-    </div>
-  );
-}
-
-function Step({ label, active }) {
-  return (
-    <div
-      className={`flex items-center ${
-        active ? "text-gray-900" : "text-[#8c8275]"
-      }`}
-    >
-      <span
-        className={`w-8 h-8 flex items-center justify-center rounded-full mr-2
-        ${
-          active
-            ? "bg-[#6f6451] text-white"
-            : "bg-[#e6e1d8] text-[#6f6451]"
-        }`}
-      >
-        {label[0]}
-      </span>
-      {label}
-    </div>
-  );
-}
-
-function Line() {
-  return <div className="flex-1 h-px bg-[#d8d2c6] mx-4" />;
 }
