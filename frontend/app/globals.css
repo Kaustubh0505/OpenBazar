@@ -1,30 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f5f2;
+  --foreground: #252b25;
+  --market-ink: #173d32;
+  --market-muted: #625949;
+  --market-paper: #fffdf5;
+  --market-display: Georgia, "Times New Roman", serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-market-ink: var(--market-ink);
+  --color-market-muted: var(--market-muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 button {
   cursor: pointer;
+}
+
+.storefront :where(a, button, input, select, summary):focus-visible {
+  outline: 2px solid #6f6451;
+  outline-offset: 2px;
+}
+
+.market-heading {
+  color: var(--market-ink);
+  font: 500 clamp(1.875rem, 4vw, 3rem)/1.13 var(--market-display);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
 }
