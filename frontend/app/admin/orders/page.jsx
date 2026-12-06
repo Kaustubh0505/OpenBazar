@@ -59,7 +59,7 @@ export default function AdminOrders() {
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex justify-center items-center">
-                <p className="text-gray-500 text-lg">Loading orders...</p>
+                <p className="text-market-muted text-lg">Loading orders...</p>
             </div>
         );
     }
@@ -68,7 +68,7 @@ export default function AdminOrders() {
         <div className="min-h-screen bg-gray-50">
             <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">Manage Orders</h1>
+                    <h1 className="market-heading">Manage Orders</h1>
                     <button
                         onClick={() => router.push("/admin/dashboard")}
                         className="text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
@@ -82,22 +82,22 @@ export default function AdminOrders() {
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
                                 <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         Order ID
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         User
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         Total
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         Date
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         Status
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-market-muted uppercase tracking-wider">
                                         Actions
                                     </th>
                                 </tr>
@@ -105,10 +105,10 @@ export default function AdminOrders() {
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {orders.map((order) => (
                                     <tr key={order._id}>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                                             {order._id}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-market-muted">
                                             {order.user ? (
                                                 <>
                                                     <div>{order.user.name}</div>
@@ -120,10 +120,10 @@ export default function AdminOrders() {
                                                 "Unknown User"
                                             )}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-market-muted">
                                             ₹{order.totalAmount}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-market-muted">
                                             {new Date(order.createdAt).toLocaleDateString()}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
@@ -157,7 +157,7 @@ export default function AdminOrders() {
                             </tbody>
                         </table>
                         {orders.length === 0 && (
-                            <div className="text-center py-10 text-gray-500">
+                            <div className="text-center py-10 text-market-muted">
                                 No orders found.
                             </div>
                         )}

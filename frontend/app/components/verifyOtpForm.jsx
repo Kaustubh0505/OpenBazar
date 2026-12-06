@@ -35,11 +35,11 @@ export default function VerifyOtpForm() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4">
       <div className="w-full max-w-[360px] bg-white border border-gray-200 px-6 py-8">
-        <h2 className="text-2xl font-semibold text-black text-center mb-4">
+        <h1 className="market-heading text-center mb-4">
           Verify OTP
-        </h2>
+        </h1>
 
-        <p className="text-sm text-center text-gray-600 mb-6">
+        <p className="text-sm text-center text-market-muted mb-6">
           Enter the OTP sent to your phone
         </p>
 
@@ -58,7 +58,7 @@ export default function VerifyOtpForm() {
             w-full border border-gray-300
             px-4 py-2.5 text-sm
             mb-5
-            text-[#6f6451]
+            text-market-muted
             focus:outline-none focus:border-black
           "
         />

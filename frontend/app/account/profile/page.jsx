@@ -6,12 +6,22 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2, Edit2 } from "lucide-react";
 import { motion } from "framer-motion";
 
+const addressFields = [
+  ["fullName", "Full name", "name"],
+  ["phone", "Phone number", "tel"],
+  ["city", "City", "address-level2"],
+  ["state", "State", "address-level1"],
+  ["pincode", "PIN code", "postal-code"],
+  ["street", "Street address", "street-address"],
+];
+
 export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [addressError, setAddressError] = useState("");
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -55,6 +65,7 @@ export default function ProfilePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setAddressError("");
     try {
       const token = localStorage.getItem("token");
       let res;
@@ -76,7 +87,7 @@ export default function ProfilePage() {
       setUser((prev) => ({ ...prev, addresses: res.data.addresses }));
       resetForm();
     } catch (err) {
-      alert(err.response?.data?.message || "Error saving address");
+      setAddressError(err.response?.data?.message || "Couldn’t save the address.");
     }
   };
 
@@ -95,6 +106,7 @@ export default function ProfilePage() {
   };
 
   const handleEdit = (addr) => {
+    setAddressError("");
     setFormData({
       fullName: addr.fullName,
       phone: addr.phone,
@@ -110,6 +122,7 @@ export default function ProfilePage() {
   };
 
   const resetForm = () => {
+    setAddressError("");
     setFormData({
       fullName: "",
       phone: "",
@@ -126,47 +139,47 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f7f5f2] flex items-center justify-center text-black">
+      <div className="min-h-screen bg-[#f7f5f2] flex items-center justify-center text-foreground">
         Loading...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f5f2] py-10 px-4 text-black">
+    <div className="storefront min-h-screen bg-[#f7f5f2] py-10 px-4 text-foreground">
       <div className="max-w-4xl mx-auto">
 
         {/* HEADER */}
         <div className="flex items-center gap-4 mb-8">
           <button
             onClick={() => router.push("/homePage")}
-            className="text-black hover:underline cursor-pointer"
+            className="text-foreground hover:underline cursor-pointer"
           >
             ← Back to Home
           </button>
-          <h1 className="text-3xl font-light text-black">
+          <h1 className="market-heading">
             My Profile
           </h1>
         </div>
 
         {/* ACCOUNT DETAILS */}
         <div className="bg-white border border-[#e6e1d8] p-6 mb-8">
-          <h2 className="text-xl font-medium text-black mb-4">
+          <h2 className="text-xl font-medium text-foreground mb-4">
             Account Details
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm text-black">Full Name</label>
-              <p className="font-medium text-black">{user.name}</p>
+              <label className="text-sm text-foreground">Full Name</label>
+              <p className="font-medium text-foreground">{user.name}</p>
             </div>
             <div>
-              <label className="text-sm text-black">Email</label>
-              <p className="font-medium text-black">{user.email}</p>
+              <label className="text-sm text-foreground">Email</label>
+              <p className="font-medium text-foreground">{user.email}</p>
             </div>
             <div>
-              <label className="text-sm text-black">Phone</label>
-              <p className="font-medium text-black">{user.phone}</p>
+              <label className="text-sm text-foreground">Phone</label>
+              <p className="font-medium text-foreground">{user.phone}</p>
             </div>
           </div>
         </div>
@@ -174,7 +187,7 @@ export default function ProfilePage() {
         {/* ADDRESSES */}
         <div className="bg-white border border-[#e6e1d8] p-6">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-medium text-black">
+            <h2 className="text-xl font-medium text-foreground">
               Saved Addresses
             </h2>
             <button
@@ -195,38 +208,35 @@ export default function ProfilePage() {
               onSubmit={handleSubmit}
               className="mb-6 border border-[#e6e1d8] p-5 bg-[#faf9f6]"
             >
-              <h3 className="text-lg font-medium mb-4 text-black">
+              <h3 className="text-lg font-medium mb-4 text-foreground">
                 {editingId ? "Edit Address" : "Add New Address"}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {["fullName", "phone", "city", "state", "pincode"].map((field) => (
-                  <input
-                    key={field}
-                    name={field}
-                    placeholder={field.replace(/([A-Z])/g, " $1")}
-                    value={formData[field]}
-                    onChange={handleInputChange}
-                    required
-                    className="border px-3 py-2 bg-white text-black focus:outline-none"
-                  />
+                {addressFields.map(([field, label, autoComplete]) => (
+                  <label key={field} className={"block min-w-0 text-sm " + (field === "street" ? "md:col-span-2" : "")}>
+                    <span className="mb-1.5 block">{label}</span>
+                    <input
+                      name={field}
+                      type={field === "phone" ? "tel" : "text"}
+                      inputMode={field === "pincode" ? "numeric" : undefined}
+                      autoComplete={autoComplete}
+                      value={formData[field]}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full border border-[#d8d2c6] bg-white px-3 py-2 text-foreground"
+                    />
+                  </label>
                 ))}
-
-                <input
-                  name="street"
-                  placeholder="Street Address"
-                  value={formData.street}
-                  onChange={handleInputChange}
-                  required
-                  className="border px-3 py-2 bg-white text-black focus:outline-none md:col-span-2"
-                />
               </div>
+
+              {addressError && <p role="alert" className="mt-3 text-sm text-red-700">{addressError}</p>}
 
               <div className="flex justify-end gap-3 mt-4">
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="border px-4 py-2 text-sm cursor-pointer text-black"
+                  className="border px-4 py-2 text-sm cursor-pointer text-foreground"
                 >
                   Cancel
                 </button>
@@ -241,7 +251,7 @@ export default function ProfilePage() {
           )}
 
           {user.addresses.length === 0 ? (
-            <p className="text-center text-black py-8">
+            <p className="text-center text-foreground py-8">
               No addresses saved yet.
             </p>
           ) : (
@@ -251,17 +261,17 @@ export default function ProfilePage() {
                   key={addr._id}
                   className="border border-[#e6e1d8] p-4"
                 >
-                  <h4 className="font-medium text-black">
+                  <h4 className="font-medium text-foreground">
                     {addr.fullName}
                   </h4>
-                  <p className="text-sm text-black">
+                  <p className="text-sm text-foreground">
                     {addr.street}
                   </p>
 
                   <div className="flex gap-3 mt-4">
                     <button
                       onClick={() => handleEdit(addr)}
-                      className="text-black text-sm flex items-center gap-1 cursor-pointer hover:underline"
+                      className="text-foreground text-sm flex items-center gap-1 cursor-pointer hover:underline"
                     >
                       <Edit2 className="h-4 w-4" /> Edit
                     </button>

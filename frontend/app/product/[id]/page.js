@@ -1,294 +1,77 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { Star, ShoppingCart, ArrowLeft, Loader2 } from "lucide-react";
-import { useCart } from "../../context/CartContext";
-import { Navbar } from "../../components/Navbar";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Minus, Plus, Star } from "lucide-react";
+import { useState } from "react";
+import { AddToCartButton } from "../../components/AddToCartButton";
 import { Footer } from "../../components/Footer";
-import { motion } from "framer-motion";
+import { Navbar } from "../../components/Navbar";
+import { ProductImage } from "../../components/ProductImage";
+import { StoreState } from "../../components/StoreState";
+import { useStoreResource } from "../../components/useStoreResource";
 
-export default function ProductDetailPage() {
-  const router = useRouter();
-  const params = useParams();
-  const { addToCart } = useCart();
+function selectProduct(data) {
+  if (!data?._id || typeof data.price !== "number") throw new Error("Invalid product response");
+  return data;
+}
 
-  const [product, setProduct] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isAdding, setIsAdding] = useState(false);
+function ProductDetails({ product }) {
+  const { category_id, description, image_url, name, price, rating, stock } = product;
   const [quantity, setQuantity] = useState(1);
-
-  useEffect(() => {
-    if (params?.id) fetchProduct();
-  }, [params?.id]);
-
-  const fetchProduct = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKENDURL}/api/products/${params.id}`
-      );
-      const data = await res.json();
-      setProduct(data);
-    } catch {
-      setProduct(null);
-    }
-    setIsLoading(false);
-  };
-
-  const handleAddToCart = async () => {
-    if (!product) return;
-    try {
-      setIsAdding(true);
-      await addToCart(product, quantity);
-      setTimeout(() => setIsAdding(false), 1500);
-    } catch {
-      setIsAdding(false);
-    }
-  };
-
-  /* ================= LOADING ================= */
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#f7f5f2] flex flex-col">
-        <Navbar categories={[]} onCategorySelect={() => {}} onSearch={() => {}} />
-        <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-10 w-10 animate-spin text-[#6f6451]" />
-        </div>
-      </div>
-    );
-  }
-
-  /* ================= NOT FOUND ================= */
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-[#f7f5f2] flex flex-col">
-        <Navbar categories={[]} onCategorySelect={() => {}} onSearch={() => {}} />
-        <div className="flex-1 flex items-center justify-center text-center">
-          <div>
-            <h2 className="text-2xl font-light text-gray-900 mb-3">
-              Product Not Found
-            </h2>
-            <button
-              onClick={() => router.push("/homePage")}
-              className="text-sm text-[#6f6451] underline cursor-pointer"
-            >
-              Back to products
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const available = stock > 0;
+  const category = category_id?.name;
+  const stepper = "flex size-11 items-center justify-center rounded-sm border border-[#d8d2c6] text-market-muted hover:bg-[#f7f5f2] disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="min-h-screen bg-[#f7f5f2] flex flex-col"
-    >
-      <Navbar
-        categories={[]}
-        onCategorySelect={() => router.push("/homePage")}
-        onSearch={() => {}}
-      />
-
-      <motion.main
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.1 }}
-        className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10"
-      >
-        {/* Back */}
-        <motion.button
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          onClick={() => router.push("/homePage")}
-          className="flex items-center gap-2 text-sm text-[#6f6451] hover:underline mb-8 cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Products
-        </motion.button>
-
-        <div className="bg-white border border-gray-200">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 p-6 md:p-10">
-
-            {/* Image */}
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="aspect-square bg-[#f7f5f2]"
-            >
-              <img
-                src={product.image_url}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-            </motion.div>
-
-            {/* Info */}
-            <div>
-              {/* Category */}
-              <p className="text-xs uppercase tracking-wide text-[#8c8275] mb-2">
-                {typeof product.category_id === "object"
-                  ? product.category_id.name
-                  : "Uncategorized"}
-              </p>
-
-              {/* Name */}
-              <h1 className="text-3xl font-light text-gray-900 mb-4">
-                {product.name}
-              </h1>
-
-              {/* Rating */}
-              <div className="flex items-center gap-2 mb-5">
-                <div className="flex gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-4 w-4 ${
-                        i < Math.floor(product.rating)
-                          ? "fill-[#6f6451] text-[#6f6451]"
-                          : "text-[#d8d2c6]"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-[#6f6451]">
-                  {product.rating}
-                </span>
-              </div>
-
-              {/* Price */}
-              <p className="text-2xl font-medium text-gray-900 mb-6">
-                ₹{product.price.toFixed(2)}
-              </p>
-
-              {/* Stock */}
-              <p
-                className={`text-sm mb-6 ${
-                  product.stock > 0
-                    ? "text-[#6f6451]"
-                    : "text-red-600"
-                }`}
-              >
-                {product.stock > 0
-                  ? `${product.stock} in stock`
-                  : "Out of stock"}
-              </p>
-
-              {/* Description */}
-              <div className="mb-8">
-                <h3 className="text-sm font-medium text-gray-900 mb-2">
-                  Description
-                </h3>
-                <p className="text-sm text-[#6f6451] leading-relaxed">
-                  {product.description}
-                </p>
-              </div>
-
-              {/* Quantity */}
-              <div className="mb-8">
-                <label className="block text-sm text-[#6f6451] mb-2">
-                  Quantity
-                </label>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() =>
-                      setQuantity(Math.max(1, quantity - 1))
-                    }
-                    disabled={quantity <= 1}
-                    className="h-9 w-9 border border-[#d8d2c6] hover:border-[#6f6451] disabled:opacity-40 text-[#6f6451] cursor-pointer"
-                  >
-                    −
-                  </button>
-
-                  <span className="w-10 text-center text-sm font-medium text-gray-900">
-                    {quantity}
-                  </span>
-
-                  <button
-                    onClick={() =>
-                      setQuantity(
-                        Math.min(product.stock, quantity + 1)
-                      )
-                    }
-                    disabled={quantity >= product.stock}
-                    className="h-9 w-9 border border-[#d8d2c6] hover:border-[#6f6451] disabled:opacity-40 text-[#6f6451] cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              {/* Add to Cart */}
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                onClick={handleAddToCart}
-                disabled={product.stock === 0 || isAdding}
-                className={`w-full flex items-center justify-center gap-3 py-3 text-sm font-medium transition cursor-pointer ${
-                  product.stock === 0
-                    ? "bg-[#e6e1d8] text-[#8c8275]"
-                    : isAdding
-                    ? "bg-[#6f6451] text-white"
-                    : "bg-[#6f6451] text-white hover:bg-[#8c8275]"
-                }`}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {isAdding
-                  ? "Added to Cart"
-                  : product.stock === 0
-                  ? "Out of Stock"
-                  : "Add to Cart"}
-              </motion.button>
-
-              {/* Details */}
-              <div className="mt-10 pt-8 border-t border-[#e6e1d8]">
-                <h3 className="text-sm font-medium text-gray-900 mb-4">
-                  Product Details
-                </h3>
-
-                <dl className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-[#6f6451]">Product ID</dt>
-                    <dd className="text-gray-900 font-medium">
-                      {product._id.slice(-8).toUpperCase()}
-                    </dd>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <dt className="text-[#6f6451]">Category</dt>
-                    <dd className="text-gray-900 font-medium">
-                      {typeof product.category_id === "object"
-                        ? product.category_id.name
-                        : "Uncategorized"}
-                    </dd>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <dt className="text-[#6f6451]">Stock</dt>
-                    <dd className="text-gray-900 font-medium">
-                      {product.stock}
-                    </dd>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <dt className="text-[#6f6451]">Rating</dt>
-                    <dd className="text-gray-900 font-medium">
-                      {product.rating} / 5
-                    </dd>
-                  </div>
-                </dl>
+    <article className="grid min-w-0 items-start gap-5 rounded-sm border border-[#e6e1d8] bg-white p-4 sm:gap-8 sm:p-6 md:grid-cols-2 lg:gap-12 lg:p-8">
+      <ProductImage key={image_url} src={image_url} alt={name} eager />
+      <div className="min-w-0">
+        {category && <p className="mb-2 text-xs font-medium uppercase tracking-wide text-market-muted">{category}</p>}
+        <h1 className="market-heading break-words">{name}</h1>
+        {typeof rating === "number" && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-market-muted">
+            <Star size={16} aria-hidden="true" className="fill-current" /> <span>{rating} / 5</span>
+          </p>
+        )}
+        <div className="mb-6 mt-5 space-y-4 border-y border-[#e6e1d8] py-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="break-words text-2xl font-semibold tabular-nums">₹{price.toFixed(2)}</p>
+            <p className="text-sm text-market-muted">{available ? stock + " in stock" : "Out of stock"}</p>
+          </div>
+          {available && (
+            <div role="group" aria-labelledby="quantity-label" className="flex flex-wrap items-center justify-between gap-3">
+              <span id="quantity-label" className="text-sm font-medium">Quantity</span>
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)} className={stepper}><Minus size={17} aria-hidden="true" /></button>
+                <output aria-label="Quantity" className="min-w-8 text-center tabular-nums">{quantity}</output>
+                <button type="button" aria-label="Increase quantity" disabled={quantity >= stock} onClick={() => setQuantity(quantity + 1)} className={stepper}><Plus size={17} aria-hidden="true" /></button>
               </div>
             </div>
-          </div>
+          )}
+          <AddToCartButton product={product} quantity={quantity} unavailable={!available} primary />
         </div>
-      </motion.main>
+        {description && <><h2 className="mb-2 font-medium">Description</h2><p className="break-words text-sm leading-relaxed text-market-muted">{description}</p></>}
+      </div>
+    </article>
+  );
+}
 
+export default function ProductPage() {
+  const { id } = useParams();
+  const product = useStoreResource("/api/products/" + encodeURIComponent(id), selectProduct);
+
+  return (
+    <div className="storefront flex min-h-screen flex-col bg-[#f7f5f2] text-foreground">
+      <Navbar />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+        <Link href="/products" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-market-muted hover:underline"><ArrowLeft size={17} aria-hidden="true" /> Back to products</Link>
+        {product.status === "loading" && <p role="status" className="py-12 text-center text-market-muted">Loading product…</p>}
+        {product.status === "missing" && <StoreState title="Product not found" message="This product is no longer available." />}
+        {product.status === "error" && <StoreState title="Product couldn’t load" action="Retry" onAction={product.retry} />}
+        {product.status === "ready" && <ProductDetails key={product.data._id} product={product.data} />}
+      </main>
       <Footer />
-    </motion.div>
+    </div>
   );
 }

@@ -33,26 +33,31 @@ export default function ForgotPasswordPage() {
     };
 
     return (
-        <motion.div className="min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4">
+        <motion.div className="storefront min-h-screen flex items-center justify-center bg-[#f7f5f2] px-4 text-foreground">
             <motion.div className="w-full max-w-md bg-white rounded-2xl shadow-md p-8">
-                <h2 className="text-3xl font-semibold text-[#2f2a24] mb-2 text-center">
+                <h1 className="market-heading mb-2 text-center">
                     Forgot Password
-                </h2>
+                </h1>
                 <p className="text-sm text-[#5b5244] mb-8 text-center">
                     Enter your email to receive a password reset OTP.
                 </p>
 
-                {error && <p className="text-red-500 text-sm mb-4 text-center">{error}</p>}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    <input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
-                        text-[#4a443a] placeholder:text-[#8a8173] focus:outline-none focus:border-[#8b7a5e]"
-                    />
+                    <label className="block text-sm font-medium text-foreground">
+                        <span className="mb-1.5 block">Email address</span>
+                        <input
+                            type="email"
+                            autoComplete="email"
+                            aria-describedby={error ? "account-recovery-error" : undefined}
+                            aria-invalid={Boolean(error)}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
+                            text-foreground placeholder:text-[#8a8173] focus:outline-none focus:border-[#8b7a5e]"
+                        />
+                    </label>
+                    {error && <p id="account-recovery-error" role="alert" className="text-sm text-red-700">{error}</p>}
                     <button
                         type="submit"
                         disabled={loading}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -13,7 +14,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
-import { motion } from "framer-motion";
+import { ProductImage } from "../components/ProductImage";
 
 export default function CartPage() {
   const router = useRouter();
@@ -23,140 +24,108 @@ export default function CartPage() {
     removeFromCart,
     getTotalPrice,
     clearCart,
-    fetchCartFromDB,
     loading,
   } = useCart();
 
-  useEffect(() => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("token")
-        : null;
-    if (token) {
-      fetchCartFromDB();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function changeCart(action) {
+    setPending(true);
+    setError("");
+    try {
+      await action();
+    } catch {
+      setError("Couldn’t update your cart. Please try again.");
+    } finally {
+      setPending(false);
     }
-  }, []);
+  }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="min-h-screen bg-[#f7f5f2] flex flex-col"
+    <div
+      className="storefront min-h-screen bg-[#f7f5f2] flex flex-col text-foreground"
     >
-      <Navbar
-        categories={[]}
-        onCategorySelect={() => router.push("/homePage")}
-        onSearch={() => {}}
-        onCartClick={() => {}}
-      />
+      <Navbar />
 
-      <motion.main
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.1 }}
+      <main
         className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
       >
         {/* Back Button */}
-        <motion.button
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+        <button
+
+
+
           onClick={() => router.push("/homePage")}
-          className="flex items-center gap-2 text-[#6f6451] hover:underline cursor-pointer mb-6"
+          className="flex items-center gap-2 text-market-muted hover:underline cursor-pointer mb-6"
         >
           <ArrowLeft className="h-5 w-5" />
           <span>Continue Shopping</span>
-        </motion.button>
+        </button>
 
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
+        <div
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="market-heading mb-2">
             Shopping Cart
           </h1>
           {!loading && (
-            <p className="text-[#6f6451]">
+            <p className="text-market-muted">
               {cart.length} {cart.length === 1 ? "item" : "items"} in your cart
             </p>
           )}
-        </motion.div>
+        </div>
+
+        {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
 
         {/* STATES */}
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
-              <Loader2 className="h-12 w-12 animate-spin text-gray-800 mx-auto mb-4" />
-              <p className="text-[#6f6451]">Loading your cart...</p>
+              <Loader2 className="h-12 w-12 motion-safe:animate-spin text-foreground mx-auto mb-4" />
+              <p className="text-market-muted">Loading your cart...</p>
             </div>
           </div>
         ) : cart.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
-            className="bg-white rounded-lg shadow-md p-12 text-center"
+          <div
+            className="bg-white rounded-lg shadow-sm p-6 text-center sm:p-12"
           >
             <ShoppingCart className="h-24 w-24 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+            <h2 className="text-2xl font-semibold text-foreground mb-2">
               Your cart is empty
             </h2>
-            <p className="text-[#6f6451] mb-6">
-              Looks like you haven't added any items yet.
+            <p className="text-market-muted mb-6">
+              Find something you like in the shop.
             </p>
             <button
               onClick={() => router.push("/homePage")}
-              className="bg-[#867964] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#998a70] transition"
+              className="bg-[#6f6451] text-white px-6 py-3 rounded-sm font-semibold hover:bg-[#554c3e] transition"
             >
               Start Shopping
             </button>
-          </motion.div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.map((item, index) => (
-                <motion.div
+              {cart.map((item) => (
+                <div
                   key={item._id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05 }}
-                  className="bg-white rounded-lg shadow-md p-4 sm:p-6"
+                  className="rounded-sm border border-[#e6e1d8] bg-white p-4 sm:p-6"
                 >
                   <div className="flex gap-4">
-                    {/* Image */}
-                    <div
-                      className="w-24 h-24 sm:w-32 sm:h-32 bg-gray-100 rounded-lg overflow-hidden cursor-pointer"
-                      onClick={() =>
-                        router.push(`/product/${item._id}`)
-                      }
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 shrink-0 overflow-hidden rounded-sm sm:w-28">
+                      <ProductImage key={item.image} src={item.image} alt="" />
                     </div>
-
-                    {/* Info */}
-                    <div className="flex-1">
-                      <h3
-                        className="text-lg text-gray-900 font-semibold cursor-pointer"
-                        onClick={() =>
-                          router.push(`/product/${item._id}`)
-                        }
-                      >
-                        {item.name}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="break-words text-lg font-semibold text-foreground">
+                        {item.hasProductPage ? <Link href={"/product/" + item._id} className="hover:underline">{item.name}</Link> : item.name}
                       </h3>
-
-                      <div className="flex justify-between items-center mt-4">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                         {/* Price */}
                         <div>
-                          <p className="text-xl font-bold text-gray-900">
+                          <p className="text-xl font-bold text-foreground">
                             ₹{item.price.toFixed(2)}
                           </p>
                           <p className="text-sm text-[#8c8275]">
@@ -165,38 +134,44 @@ export default function CartPage() {
                         </div>
 
                         {/* Quantity */}
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5">
                           <button
                             onClick={() =>
-                              updateQuantity(
+                              changeCart(() => updateQuantity(
                                 item._id,
                                 item.quantity - 1
-                              )
+                              ))
                             }
-                            className="w-8 h-8 bg-[#6f6451] text-white rounded"
+                            disabled={pending}
+                            className="size-11 rounded-sm bg-[#6f6451] text-white disabled:opacity-50"
+                            aria-label={"Decrease quantity of " + item.name}
                           >
                             <Minus className="h-4 w-4 mx-auto" />
                           </button>
 
-                          <span className="w-10 text-center text-gray-900">
+                          <span className="w-6 text-center text-foreground">
                             {item.quantity}
                           </span>
 
                           <button
                             onClick={() =>
-                              updateQuantity(
+                              changeCart(() => updateQuantity(
                                 item._id,
                                 item.quantity + 1
-                              )
+                              ))
                             }
-                            className="w-8 h-8 bg-[#6f6451] text-white rounded"
+                            disabled={pending}
+                            className="size-11 rounded-sm bg-[#6f6451] text-white disabled:opacity-50"
+                            aria-label={"Increase quantity of " + item.name}
                           >
                             <Plus className="h-4 w-4 mx-auto" />
                           </button>
 
                           <button
-                            onClick={() => removeFromCart(item._id)}
-                            className="p-2 text-red-600"
+                            onClick={() => changeCart(() => removeFromCart(item._id))}
+                            disabled={pending}
+                            aria-label={"Remove " + item.name}
+                            className="flex size-11 items-center justify-center text-red-700 disabled:opacity-50"
                           >
                             <Trash2 className="h-5 w-5" />
                           </button>
@@ -204,23 +179,20 @@ export default function CartPage() {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
 
             {/* Summary */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+            <div
               className="lg:col-span-1"
             >
-              <div className="bg-white text-gray-900 rounded-lg shadow-md p-6 sticky top-24">
+              <div className="rounded-sm border border-[#e6e1d8] bg-white p-4 text-foreground sm:p-6 lg:sticky lg:top-24">
                 <h2 className="text-xl font-bold mb-4">
                   Order Summary
                 </h2>
 
-                <div className="space-y-3 text-[#6f6451]">
+                <div className="space-y-3 text-market-muted">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
                     <span>₹{getTotalPrice().toFixed(2)}</span>
@@ -229,7 +201,7 @@ export default function CartPage() {
                     <span>Shipping</span>
                     <span className="text-green-600">Free</span>
                   </div>
-                  <div className="border-t pt-3 flex justify-between font-bold text-gray-900">
+                  <div className="border-t pt-3 flex justify-between font-bold text-foreground">
                     <span>Total</span>
                     <span>₹{getTotalPrice().toFixed(2)}</span>
                   </div>
@@ -252,18 +224,19 @@ export default function CartPage() {
                 </button>
 
                 <button
-                  onClick={clearCart}
+                  onClick={() => changeCart(clearCart)}
+                  disabled={pending}
                   className="w-full border mt-3 py-2 hover:bg-[#f7f5f2] rounded-lg"
                 >
                   Clear Cart
                 </button>
               </div>
-            </motion.div>
+            </div>
           </div>
         )}
-      </motion.main>
+      </main>
 
       <Footer />
-    </motion.div>
+    </div>
   );
 }

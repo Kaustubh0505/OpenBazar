@@ -34,11 +34,11 @@ function SuccessContent() {
         </motion.div>
 
         {/* Heading */}
-        <h1 className="text-2xl font-light text-gray-900 mb-2">
+        <h1 className="market-heading mb-2">
           Order Confirmed
         </h1>
 
-        <p className="text-sm text-[#6f6451] mb-6">
+        <p className="text-sm text-market-muted mb-6">
           Your order has been placed successfully. We’ll start processing it right away.
         </p>
 
@@ -51,14 +51,14 @@ function SuccessContent() {
             className="bg-[#f7f5f2] border border-[#e6e1d8] p-4 mb-6 rounded"
           >
             <p className="text-xs text-[#8c8275] mb-1">Order ID</p>
-            <p className="font-mono text-sm text-gray-900 break-all">
+            <p className="font-mono text-sm text-foreground break-all">
               {orderId}
             </p>
           </motion.div>
         )}
 
         {/* Next Steps */}
-        <div className="text-sm text-[#6f6451] mb-8 space-y-1">
+        <div className="text-sm text-market-muted mb-8 space-y-1">
           <p>• You’ll receive an order confirmation email</p>
           <p>• Delivery typically takes 3–5 business days</p>
         </div>
@@ -81,7 +81,7 @@ export default function OrderSuccess() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2] text-[#6f6451]">
+        <div className="min-h-screen flex items-center justify-center bg-[#f7f5f2] text-market-muted">
           Loading...
         </div>
       }
