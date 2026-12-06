@@ -1,224 +1,152 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 const CartContext = createContext(undefined);
 
+function currentToken() {
+  return localStorage.getItem("token");
+}
+
+async function requestCart(path, token, method, body) {
+  const response = await fetch(process.env.NEXT_PUBLIC_BACKENDURL + "/api/cart" + path, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("Cart request failed");
+
+  const { cart } = await response.json();
+  const populated = path === "" || path === "/sync" || path === "/update";
+  return cart.items.map(({ product, name, price, image, quantity }) => ({
+    _id: product?._id ?? product,
+    name,
+    price,
+    image: product?.image_url ?? image,
+    hasProductPage: populated ? Boolean(product?._id) : undefined,
+    quantity,
+  }));
+}
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const pending = useRef(Promise.resolve());
 
-  // Helper function to get auth headers
-  const getAuthHeaders = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    return {
-      "Content-Type": "application/json",
-      Authorization: token ? `Bearer ${token}` : "",
-    };
-  };
+  // Apply complete server snapshots in the order operations were requested.
+  const saveCart = useCallback((path, token, method, body, addedProduct) => {
+    const operation = pending.current.then(async () => {
+      if (currentToken() !== token) throw new Error("The cart session changed");
+      const items = await requestCart(path, token, method, body);
+      if (currentToken() !== token) throw new Error("The cart session changed");
+      setCart((previous) => {
+        const knownPages = new Map(previous.map((item) => [item._id, item.hasProductPage]));
+        if (addedProduct) knownPages.set(addedProduct._id, "stock" in addedProduct);
+        return items.map((item) => ({
+          ...item,
+          hasProductPage: item.hasProductPage ?? knownPages.get(item._id),
+        }));
+      });
+    });
 
-  // Check if user is authenticated
-  useEffect(() => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    setIsAuthenticated(!!token);
-
-    // Load cart from backend when authenticated
-    if (token) {
-      fetchCartFromDB();
-    }
+    pending.current = operation.catch(() => {});
+    return operation;
   }, []);
 
-  // Fetch cart from database
-  const fetchCartFromDB = async () => {
+  const fetchCartFromDB = useCallback(async () => {
+    const token = currentToken();
+    if (!token) return;
+
     setLoading(true);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart`, {
-        headers: getAuthHeaders(),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        // Transform cart items from DB format to local format
-        const cartItems = data.cart.items.map((item) => ({
-          _id: item.product?._id || item.product,
-          name: item.name,
-          price: item.price,
-          image: item.product?.image_url || item.image,
-          quantity: item.quantity,
-        }));
-        setCart(cartItems);
-      }
+      await saveCart("", token, "GET");
     } catch (error) {
-      console.error("Error fetching cart:", error);
+      console.error("Error loading cart:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [saveCart]);
 
-  // Sync local cart with database (called after login)
-  const syncCartWithDB = async (localCart) => {
-    if (localCart.length === 0) return;
+  useEffect(() => {
+    fetchCartFromDB();
+  }, [fetchCartFromDB]);
+
+  async function syncCartWithDB(localCart) {
+    const token = currentToken();
+    if (!token || !localCart.length) return;
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart/sync`, {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ items: localCart }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const cartItems = data.cart.items.map((item) => ({
-          _id: item.product._id || item.product,
-          name: item.name,
-          price: item.price,
-          image: item.image,
-          quantity: item.quantity,
-        }));
-        setCart(cartItems);
-      }
+      await saveCart("/sync", token, "POST", { items: localCart });
     } catch (error) {
       console.error("Error syncing cart:", error);
     }
-  };
+  }
 
-  const addToCart = async (product) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find(
-        (item) => item._id === product._id
-      );
+  async function addToCart(product, quantity = 1) {
+    if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid cart quantity");
 
-      let newCart;
-      if (existingItem) {
-        newCart = prevCart.map((item) =>
-          item._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      } else {
-        newCart = [...prevCart, { ...product, quantity: 1 }];
-      }
-
-      // Sync with database if authenticated
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (token) {
-        console.log("Token found, syncing with database...");
-
-        fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart/add`, {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ productId: product._id, quantity: 1 }),
-        })
-          .then(async (response) => {
-            if (!response.ok) {
-              const errorData = await response.json();
-              console.error("❌ Failed to add to cart:", errorData);
-              throw new Error(errorData.message || "Failed to add to cart");
-            }
-            return response.json();
-          })
-          .then((data) => {
-            console.log("✅ Item added to database:", data);
-          })
-          .catch((error) => {
-            console.error("❌ Error adding to cart:", error);
-          });
-      } else {
-        console.log("⚠️ No token found - item only saved locally (not logged in)");
-      }
-
-      return newCart;
-    });
-  };
-
-  const removeFromCart = async (productId) => {
-    setCart((prevCart) => {
-      const newCart = prevCart.filter((item) => item._id !== productId);
-
-      // Sync with database if authenticated
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (token) {
-        fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart/remove/${productId}`, {
-          method: "DELETE",
-          headers: getAuthHeaders(),
-        }).catch((error) => console.error("Error removing from cart:", error));
-      }
-
-      return newCart;
-    });
-  };
-
-  const updateQuantity = async (productId, quantity) => {
-    if (quantity <= 0) {
-      removeFromCart(productId);
+    const token = currentToken();
+    if (token) {
+      await saveCart("/add", token, "POST", { productId: product._id, quantity }, product);
       return;
     }
 
-    setCart((prevCart) => {
-      const newCart = prevCart.map((item) =>
-        item._id === productId
-          ? { ...item, quantity }
-          : item
-      );
+    setCart((items) => items.some((item) => item._id === product._id)
+      ? items.map((item) => item._id === product._id ? { ...item, quantity: item.quantity + quantity } : item)
+      : [...items, { ...product, image: product.image_url ?? product.image, hasProductPage: "stock" in product, quantity }]);
+  }
 
-      // Sync with database if authenticated
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      if (token) {
-        fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart/update`, {
-          method: "PUT",
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ productId, quantity }),
-        }).catch((error) => console.error("Error updating cart:", error));
-      }
-
-      return newCart;
-    });
-  };
-
-  const clearCart = async () => {
-    setCart([]);
-
-    // Sync with database if authenticated
-    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  async function removeFromCart(productId) {
+    const token = currentToken();
     if (token) {
-      fetch(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/cart/clear`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      }).catch((error) => console.error("Error clearing cart:", error));
+      await saveCart("/remove/" + encodeURIComponent(productId), token, "DELETE");
+    } else {
+      setCart((items) => items.filter((item) => item._id !== productId));
     }
-  };
+  }
 
-  const getTotalItems = () => {
-    return cart.reduce(
-      (total, item) => total + item.quantity,
-      0
-    );
-  };
+  async function updateQuantity(productId, quantity) {
+    if (quantity <= 0) return removeFromCart(productId);
 
-  const getTotalPrice = () => {
-    return cart.reduce(
-      (total, item) => total + item.price * item.quantity,
-      0
-    );
-  };
+    const token = currentToken();
+    if (token) {
+      await saveCart("/update", token, "PUT", { productId, quantity });
+    } else {
+      setCart((items) => items.map((item) => item._id === productId ? { ...item, quantity } : item));
+    }
+  }
+
+  function resetCart() {
+    setCart([]);
+  }
+
+  async function clearCart() {
+    resetCart();
+    const token = currentToken();
+    if (!token) return;
+
+    try {
+      await saveCart("/clear", token, "DELETE");
+    } catch (error) {
+      console.error("Error clearing cart:", error);
+      await fetchCartFromDB();
+    }
+  }
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        getTotalItems,
-        getTotalPrice,
-        syncCartWithDB,
-        fetchCartFromDB,
-        loading,
-      }}
-    >
+    <CartContext.Provider value={{
+      cart,
+      addToCart,
+      removeFromCart,
+      updateQuantity,
+      clearCart,
+      resetCart,
+      getTotalItems: () => cart.reduce((total, item) => total + item.quantity, 0),
+      getTotalPrice: () => cart.reduce((total, item) => total + item.price * item.quantity, 0),
+      syncCartWithDB,
+      fetchCartFromDB,
+      loading,
+    }}>
       {children}
     </CartContext.Provider>
   );
@@ -226,12 +154,6 @@ export function CartProvider({ children }) {
 
 export function useCart() {
   const context = useContext(CartContext);
-
-  if (context === undefined) {
-    throw new Error(
-      "useCart must be used within a CartProvider"
-    );
-  }
-
+  if (!context) throw new Error("useCart must be used within a CartProvider");
   return context;
 }

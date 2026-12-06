@@ -2,12 +2,18 @@ import Cart from "../models/Cart.js";
 import Product from "../models/Product.js";
 import ThriftItem from "../models/ThriftItem.js";
 
+const cartProduct = {
+    path: "items.product",
+    // Thrift items and removed products still have a usable cart line ID.
+    transform: (product, id) => product ?? id,
+};
+
 // Get user's cart
 export const getCart = async (req, res) => {
     try {
         const userId = req.user._id;
 
-        let cart = await Cart.findOne({ user: userId }).populate("items.product");
+        let cart = await Cart.findOne({ user: userId }).populate(cartProduct);
 
         if (!cart) {
             cart = new Cart({ user: userId, items: [] });
@@ -139,7 +145,7 @@ export const updateCartItem = async (req, res) => {
         }
 
         await cart.save();
-        await cart.populate("items.product");
+        await cart.populate(cartProduct);
 
         return res.status(200).json({
             success: true,
@@ -273,7 +279,7 @@ export const syncCart = async (req, res) => {
         }
 
         await cart.save();
-        await cart.populate("items.product");
+        await cart.populate(cartProduct);
 
         return res.status(200).json({
             success: true,
