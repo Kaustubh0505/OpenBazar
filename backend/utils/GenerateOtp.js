@@ -1,3 +1,3 @@
-export const generateOtp = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString()
-}
+import { randomInt } from "node:crypto";
+
+export const generateOtp = () => randomInt(100000, 1000000).toString();

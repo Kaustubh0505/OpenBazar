@@ -9,6 +9,27 @@ import bcrypt from "bcryptjs";
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+const normalizeEmail = (email) => typeof email === "string" ? email.trim().toLowerCase() : "";
+const validOtp = (otp) => typeof otp === "string" && /^\d{6}$/.test(otp);
+const assignOtp = async (user, purpose) => {
+    const otp = generateOtp();
+    user.otp = await bcrypt.hash(otp, 10);
+    user.otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
+    user.otpPurpose = purpose;
+    await user.save();
+    return otp;
+};
+const checkOtp = async (user, otp, purpose) => Boolean(
+    user?.otp && user.otpPurpose === purpose &&
+    user.otpExpiry && user.otpExpiry.getTime() > Date.now() &&
+    validOtp(otp) && await bcrypt.compare(otp, user.otp)
+);
+const clearOtp = (user) => {
+    user.otp = undefined;
+    user.otpExpiry = undefined;
+    user.otpPurpose = undefined;
+};
+
 
 export const googleLogin = async (req, res) => {
     try {
@@ -77,18 +98,23 @@ export const googleLogin = async (req, res) => {
 
 //signup otp
 export const sendOtp = async (req, res) => {
-    const { name, email, phone, password, role } = req.body;
+    const { name, phone, password, role } = req.body;
+    const email = normalizeEmail(req.body.email);
+    const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
 
     try {
-        if (!name || !email || !phone || !password) {
+        if (!name || !email || !password) {
             return res.status(400).json({
-                message: "Name, email, phone and password are required",
+                message: "Name, email and password are required",
             });
+        }
+        if (password.length < 6 || (normalizedPhone && !/^[6-9]\d{9}$/.test(normalizedPhone))) {
+            return res.status(400).json({ message: "Password or phone number is invalid" });
         }
 
         let user = await User.findOne({ email });
 
-        if (user) {
+        if (user?.isEmailVerified) {
             return res.status(400).json({
                 message: "User already exists. Please login.",
             });
@@ -96,36 +122,24 @@ export const sendOtp = async (req, res) => {
 
         const hashedPass = await bcrypt.hash(password, 10)
 
-        const otp = generateOtp();
-        const otpExpiry = Date.now() + 5 * 60 * 1000; // 5 min
-
         if (!user) {
             user = new User({
                 name,
                 email,
-                phone,
                 password: hashedPass,
-                phone,
-                password: hashedPass,
-                otp: await bcrypt.hash(otp, 10), // Hash OTP
-                otpExpiry,
-                role: role || "buyer",
+                ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+                role: role === "seller" ? "seller" : "buyer",
             });
         } else {
             user.name = name;
-            user.email = email;
-            user.password = password;
-            // Hashing OTP before storage for security
-            const hashedOtp = await bcrypt.hash(otp, 10);
-            user.otp = hashedOtp;
-            user.otpExpiry = otpExpiry;
-            if (role) user.role = role;
+            user.password = hashedPass;
+            user.phone = normalizedPhone || undefined;
+            user.role = role === "seller" ? "seller" : "buyer";
         }
-        await user.save();
+        const otp = await assignOtp(user, "signup");
 
-
-
-        await sendEmail({
+        try {
+          await sendEmail({
             to: email,
             subject: "Your OTP for OpenBazaar Email Verification",
             text: `
@@ -141,11 +155,11 @@ export const sendOtp = async (req, res) => {
           Best regards,
           OpenBazaar Team
             `,
-        });
-
-
-
-
+          });
+        } catch (error) {
+          console.error("Signup OTP delivery failed:", error);
+          return res.status(503).json({ message: "Could not send the code. Please try again shortly." });
+        }
         return res.status(200).json({
             success: true,
             message: "OTP sent for signup",
@@ -161,24 +175,21 @@ export const verifyOtp = async (req, res) => {
     const { email, otp } = req.body;
 
     try {
-        const user = await User.findOne({ email });
+        if (!email || !validOtp(otp)) {
+            return res.status(400).json({ message: "Email and a six-digit code are required" });
+        }
+        const user = await User.findOne({ email: normalizeEmail(email) });
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        if (!user.otp || user.otpExpiry < Date.now()) {
-            return res.status(400).json({ message: "Invalid or expired OTP" });
-        }
-
-        const isOtpValid = await bcrypt.compare(otp, user.otp);
-        if (!isOtpValid) {
+        if (user.isEmailVerified || !await checkOtp(user, otp, "signup")) {
             return res.status(400).json({ message: "Invalid or expired OTP" });
         }
 
         user.isEmailVerified = true;
-        user.otp = undefined;
-        user.otpExpiry = undefined;
+        clearOtp(user);
         await user.save();
 
         const token = jwt.sign(
@@ -227,11 +238,9 @@ export const login = async (req, res) => {
             return res.status(403).json({ message: "Your account has been blocked. Please contact support." });
         }
 
-        // if (!user.isEmailVerified) {
-        //   return res.status(403).json({
-        //     message: "Phone number not verified",
-        //   });
-        // }
+        if (!user.isEmailVerified) {
+            return res.status(403).json({ message: "Verify your email before logging in" });
+        }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
@@ -264,7 +273,7 @@ export const login = async (req, res) => {
 
 //send login otp
 export const sendLoginOtp = async (req, res) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     try {
         if (!email) {
@@ -278,23 +287,21 @@ export const sendLoginOtp = async (req, res) => {
                 message: "User not found. Please signup.",
             });
         }
+        if (!user.isEmailVerified || user.isBlocked) {
+            return res.status(403).json({ message: "This account cannot use email login" });
+        }
 
-
-        const otp = generateOtp();
-        const otpExpiry = Date.now() + 5 * 60 * 1000;
-
-        const hashedOtp = await bcrypt.hash(otp, 10);
-        user.otp = hashedOtp;
-        user.otpExpiry = otpExpiry;
-        await user.save();
-
-
-        await sendEmail({
-            to: `${email}`,
+        const otp = await assignOtp(user, "login");
+        try {
+          await sendEmail({
+            to: email,
             subject: "OTP verification for OpenBazaar",
-            text: `Message from OpenBazaar.Your OTP for email verification is ${otp} is valid for 5 minutes`,
-        });
-
+            text: `Your OpenBazar login code is ${otp}. It is valid for 5 minutes. If you did not request it, ignore this email.`,
+          });
+        } catch (error) {
+          console.error("Login OTP delivery failed:", error);
+          return res.status(503).json({ message: "Could not send the code. Please try again shortly." });
+        }
 
         return res.status(200).json({
             success: true,
@@ -312,22 +319,23 @@ export const verifyLoginOtp = async (req, res) => {
     const { email, otp } = req.body;
 
     try {
-        const user = await User.findOne({ email });
+        if (!email || !validOtp(otp)) {
+            return res.status(400).json({ message: "Email and a six-digit code are required" });
+        }
+        const user = await User.findOne({ email: normalizeEmail(email) });
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        if (!user.otp || user.otpExpiry < Date.now()) {
-            return res.status(400).json({ message: "Invalid or expired OTP" });
+        if (!user.isEmailVerified || user.isBlocked) {
+            return res.status(403).json({ message: "This account cannot use email login" });
         }
-        const isOtpValid = await bcrypt.compare(otp, user.otp);
-        if (!isOtpValid) {
+        if (!await checkOtp(user, otp, "login")) {
             return res.status(400).json({ message: "Invalid or expired OTP" });
         }
 
-        user.otp = undefined;
-        user.otpExpiry = undefined;
+        clearOtp(user);
         await user.save();
 
         const token = jwt.sign(
@@ -354,7 +362,7 @@ export const verifyLoginOtp = async (req, res) => {
 
 // Forgot Password - Send OTP
 export const forgotPassword = async (req, res) => {
-    const { email } = req.body;
+    const email = normalizeEmail(req.body.email);
 
     try {
         if (!email) {
@@ -367,15 +375,9 @@ export const forgotPassword = async (req, res) => {
             return res.status(404).json({ message: "User not found" });
         }
 
-        const otp = generateOtp();
-        const otpExpiry = Date.now() + 5 * 60 * 1000; // 5 minutes
-
-        const hashedOtp = await bcrypt.hash(otp, 10);
-        user.otp = hashedOtp;
-        user.otpExpiry = otpExpiry;
-        await user.save();
-
-        await sendEmail({
+        const otp = await assignOtp(user, "password-reset");
+        try {
+          await sendEmail({
             to: email,
             subject: "Reset Password OTP - OpenBazaar",
             text: `
@@ -391,7 +393,11 @@ export const forgotPassword = async (req, res) => {
           Best,
           OpenBazaar Team
             `,
-        });
+          });
+        } catch (error) {
+          console.error("Reset OTP delivery failed:", error);
+          return res.status(503).json({ message: "Could not send the code. Please try again shortly." });
+        }
 
         return res.status(200).json({
             success: true,
@@ -411,18 +417,13 @@ export const verifyResetOtp = async (req, res) => {
             return res.status(400).json({ message: "Email and OTP are required" });
         }
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ email: normalizeEmail(email) });
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        if (!user.otp || user.otpExpiry < Date.now()) {
-            return res.status(400).json({ message: "Invalid or expired OTP" });
-        }
-
-        const isOtpValid = await bcrypt.compare(otp, user.otp);
-        if (!isOtpValid) {
+        if (!await checkOtp(user, otp, "password-reset")) {
             return res.status(400).json({ message: "Invalid or expired OTP" });
         }
 
@@ -444,25 +445,23 @@ export const resetPassword = async (req, res) => {
             return res.status(400).json({ message: "Email, OTP, and new password are required" });
         }
 
-        const user = await User.findOne({ email });
+        if (newPassword.length < 6) {
+            return res.status(400).json({ message: "Password must be at least 6 characters" });
+        }
+        const user = await User.findOne({ email: normalizeEmail(email) });
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        if (!user.otp || user.otpExpiry < Date.now()) {
-            return res.status(400).json({ message: "Invalid or expired OTP" });
-        }
-        const isOtpValid = await bcrypt.compare(otp, user.otp);
-        if (!isOtpValid) {
+        if (!await checkOtp(user, otp, "password-reset")) {
             return res.status(400).json({ message: "Invalid or expired OTP" });
         }
 
         const hashedPass = await bcrypt.hash(newPassword, 10);
 
         user.password = hashedPass;
-        user.otp = undefined;
-        user.otpExpiry = undefined;
+        clearOtp(user);
         await user.save();
 
         return res.status(200).json({

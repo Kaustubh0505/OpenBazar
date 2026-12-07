@@ -48,6 +48,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
     },
 
+    otpPurpose: {
+      type: String,
+      enum: ["signup", "login", "password-reset"],
+    },
+
     isVerified: {
       type: Boolean,
       default: false,

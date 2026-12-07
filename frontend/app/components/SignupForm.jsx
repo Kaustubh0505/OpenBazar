@@ -11,7 +11,7 @@ const signupFields = [
   { name: "name", label: "Full name", type: "text", autoComplete: "name", required: true },
   { name: "email", label: "Email address", type: "email", autoComplete: "email", required: true },
   { name: "password", label: "Password", type: "password", autoComplete: "new-password", required: true, minLength: 6 },
-  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
+  { name: "phone", label: "Phone number (optional)", type: "tel", autoComplete: "tel", inputMode: "numeric", pattern: "[6-9][0-9]{9}" },
 ];
 
 export default function SignupForm() {
@@ -37,8 +37,7 @@ export default function SignupForm() {
   };
 
   /* ================= SEND OTP ================= */
-  const handleSignup = async (e) => {
-    e.preventDefault();
+  const sendSignupOtp = async () => {
     setError("");
 
     if (!formData.name || !formData.email || !formData.password) {
@@ -55,6 +54,7 @@ export default function SignupForm() {
         `${process.env.NEXT_PUBLIC_BACKENDURL}/api/auth/send-otp`,
         formData
       );
+      setOtp("");
       setStep("otp");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to send OTP");
@@ -63,10 +63,15 @@ export default function SignupForm() {
     }
   };
 
+  const handleSignup = (e) => {
+    e.preventDefault();
+    sendSignupOtp();
+  };
+
   /* ================= VERIFY OTP ================= */
   const handleVerifyOtp = async () => {
     setError("");
-    if (!otp) return setError("Enter OTP");
+    if (!/^\d{6}$/.test(otp)) return setError("Enter the six-digit code");
 
     try {
       setLoading(true);
@@ -225,7 +230,7 @@ export default function SignupForm() {
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={otp}
-                    onChange={(event) => setOtp(event.target.value)}
+                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? "signup-otp-error" : undefined}
                     className="w-full rounded-full border border-[#cfc6b8] px-5 py-3"
@@ -240,6 +245,14 @@ export default function SignupForm() {
                 className="w-full bg-[#8b7a5e] hover:bg-[#7a6a50] text-white rounded-full py-3 text-sm font-medium transition disabled:opacity-50"
               >
                 {loading ? "Verifying..." : "Verify OTP"}
+              </button>
+              <button
+                type="button"
+                onClick={sendSignupOtp}
+                disabled={loading}
+                className="w-full text-sm text-[#7a6a50] underline disabled:opacity-50"
+              >
+                Resend code
               </button>
             </div>
           )}

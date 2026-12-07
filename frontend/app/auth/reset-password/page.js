@@ -1,15 +1,23 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import { motion } from "framer-motion";
 
 function ResetPasswordContent() {
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const email = searchParams.get("email");
-    const otp = searchParams.get("otp");
+    const [resetRequest, setResetRequest] = useState(null);
+    useEffect(() => {
+        const saved = sessionStorage.getItem("openbazar-password-reset");
+        if (saved) {
+            try {
+                setResetRequest(JSON.parse(saved));
+            } catch {
+                sessionStorage.removeItem("openbazar-password-reset");
+            }
+        }
+    }, []);
 
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -21,6 +29,7 @@ function ResetPasswordContent() {
         setError("");
 
         if (!password || !confirmPassword) return setError("All fields are required");
+        if (!resetRequest?.email || !resetRequest?.otp) return setError("Request a new code to reset your password");
         if (password !== confirmPassword) return setError("Passwords do not match");
         if (password.length < 6) return setError("Password must be at least 6 characters");
 
@@ -29,13 +38,13 @@ function ResetPasswordContent() {
             await axios.post(
                 `${process.env.NEXT_PUBLIC_BACKENDURL}/api/auth/reset-password`,
                 {
-                    email,
-                    otp,
+                    email: resetRequest.email,
+                    otp: resetRequest.otp,
                     newPassword: password,
                 }
             );
 
-            alert("Password reset successfully! Please login.");
+            sessionStorage.removeItem("openbazar-password-reset");
             router.push("/auth/login");
         } catch (err) {
             setError(err.response?.data?.message || "Failed to reset password");
@@ -94,10 +103,4 @@ function ResetPasswordContent() {
     );
 }
 
-export default function ResetPasswordPage() {
-    return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#f7f5f2]">Loading...</div>}>
-            <ResetPasswordContent />
-        </Suspense>
-    );
-}
+export default ResetPasswordContent;

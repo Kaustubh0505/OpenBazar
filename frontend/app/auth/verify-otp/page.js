@@ -18,7 +18,7 @@ function VerifyOtpContent() {
         e.preventDefault();
         setError("");
 
-        if (!otp) return setError("OTP is required");
+        if (!/^\d{6}$/.test(otp)) return setError("Enter the six-digit code");
 
         try {
             setLoading(true);
@@ -28,10 +28,23 @@ function VerifyOtpContent() {
                 { email, otp }
             );
 
-            // Navigate to Reset Password page with OTP and Email
-            router.push(`/auth/reset-password?email=${encodeURIComponent(email)}&otp=${otp}`);
+            sessionStorage.setItem("openbazar-password-reset", JSON.stringify({ email, otp }));
+            router.push("/auth/reset-password");
         } catch (err) {
             setError(err.response?.data?.message || "Invalid OTP");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleResend = async () => {
+        setError("");
+        try {
+            setLoading(true);
+            await axios.post(`${process.env.NEXT_PUBLIC_BACKENDURL}/api/auth/forgot-password`, { email });
+            setOtp("");
+        } catch (err) {
+            setError(err.response?.data?.message || "Failed to resend the code");
         } finally {
             setLoading(false);
         }
@@ -59,7 +72,7 @@ function VerifyOtpContent() {
                             aria-describedby={error ? "account-recovery-error" : undefined}
                             aria-invalid={Boolean(error)}
                             value={otp}
-                            onChange={(e) => setOtp(e.target.value)}
+                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                             className="w-full border border-[#cfc6b8] rounded-full px-5 py-3 text-sm
                             text-foreground placeholder:text-[#8a8173] focus:outline-none focus:border-[#8b7a5e] text-center tracking-widest text-lg"
                         />
@@ -74,6 +87,14 @@ function VerifyOtpContent() {
                     </button>
                 </form>
                 <div className="mt-6 text-center">
+                    <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={loading}
+                        className="mr-4 text-sm text-[#8b7a5e] underline disabled:opacity-50"
+                    >
+                        Resend code
+                    </button>
                     <button
                         onClick={() => router.push("/auth/forgot-password")}
                         className="text-sm text-[#8b7a5e] underline"
