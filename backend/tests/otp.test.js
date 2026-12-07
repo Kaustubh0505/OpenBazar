@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import User from "../models/User.js";
 import { sendOtp, verifyOtp, forgotPassword, verifyResetOtp, resetPassword, verifyLoginOtp } from "../controllers/authControllers.js";
+import { sendEmail } from "../utils/sendEmail.js";
 
 const users = new Map();
 const messages = [];
@@ -64,4 +65,43 @@ test("email provider failure returns retryable error and signup can retry", asyn
     globalThis.fetch = send;
   }
   assert.equal((await call(sendOtp, body)).statusCode, 200);
+});
+
+test("Gmail API sends a MIME email over HTTPS from the configured mailbox", async () => {
+  const originalEnvironment = {
+    GMAIL_REFRESH_TOKEN: process.env.GMAIL_REFRESH_TOKEN,
+    GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID,
+    GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET,
+    EMAIL_USER: process.env.EMAIL_USER,
+  };
+  const originalMock = globalThis.fetch;
+  process.env.GMAIL_REFRESH_TOKEN = "test-refresh-token";
+  process.env.GMAIL_CLIENT_ID = "test-client-id";
+  process.env.GMAIL_CLIENT_SECRET = "test-client-secret";
+  process.env.EMAIL_USER = "kaustubhhiwanj182@gmail.com";
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    if (url.includes("oauth2.googleapis.com")) {
+      return { ok: true, json: async () => ({ access_token: "test-access-token" }) };
+    }
+    return { ok: true };
+  };
+  try {
+    await sendEmail({ to: "buyer@example.com", subject: "OpenBazar code", text: "Your code is 123456" });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].options.body.get("refresh_token"), "test-refresh-token");
+    assert.equal(requests[1].url, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+    assert.equal(requests[1].options.headers.Authorization, "Bearer test-access-token");
+    const mime = Buffer.from(JSON.parse(requests[1].options.body).raw, "base64url").toString();
+    assert.match(mime, /From: OpenBazar <kaustubhhiwanj182@gmail.com>/);
+    assert.match(mime, /To: buyer@example.com/);
+    assert.match(mime, /Your code is 123456/);
+  } finally {
+    globalThis.fetch = originalMock;
+    for (const [key, value] of Object.entries(originalEnvironment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
